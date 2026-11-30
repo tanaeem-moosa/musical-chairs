@@ -37,12 +37,12 @@ WEBM_PATH = REPO_ROOT / "output" / "showcase_3d" / "harmonia_mundi_stage.webm"
 STILLS_DIR = REPO_ROOT / "output" / "showcase_3d"
 TMP_FRAMES_DIR = Path("/tmp/frames_harmonia_mundi")
 
-STAGE_RADIUS = 5.40
+STAGE_RADIUS = 8.40
 STAGE_TOP_Z = 0.09
-ORGAN_RISER_CENTER = (0.0, 3.30)
-ORGAN_RISER_RADIUS = 2.20
-ORGAN_RISER_TOP_Z = 0.45
-CAMERA_TARGET = (0.0, 0.45, 0.95)
+ORGAN_RISER_CENTER = (0.0, 5.10)
+ORGAN_RISER_RADIUS = 2.65
+ORGAN_RISER_TOP_Z = 0.50
+CAMERA_TARGET = (0.0, 0.90, 1.05)
 
 
 def _link_exclusively(obj: bpy.types.Object, col: bpy.types.Collection) -> None:
@@ -78,7 +78,7 @@ def _build_organ_riser_mesh(
     col: bpy.types.Collection,
     mats: dict[str, bpy.types.Material],
 ) -> None:
-    """Build the rear semi-circular Cathedral Organ riser (top z=0.45m) with stepped brass molding."""
+    """Build the rear semi-circular Cathedral Organ riser (top z=0.50m) with stepped brass molding."""
     cx, cy = ORGAN_RISER_CENTER
     n_seg = 96
 
@@ -144,23 +144,23 @@ def _build_organ_riser_mesh(
         obj.data.materials.append(mats["PolishedBrass"])
         col.objects.link(obj)
 
-    # Lower riser tier (z = 0.09 .. 0.27) & upper riser tier (z = 0.27 .. 0.45)
-    _add_extruded_disk("OrganRiserLower", ORGAN_RISER_RADIUS, STAGE_TOP_Z - 0.005, 0.27, mats["DarkRosewood"])
-    _add_molding_band("OrganRiserBrassLower", ORGAN_RISER_RADIUS, 0.262, 0.020, 0.016)
-    _add_extruded_disk("OrganRiserUpper", ORGAN_RISER_RADIUS - 0.14, 0.265, ORGAN_RISER_TOP_Z, mats["PedestalWood"])
-    _add_molding_band("OrganRiserBrassUpper", ORGAN_RISER_RADIUS - 0.14, ORGAN_RISER_TOP_Z - 0.010, 0.018, 0.016)
+    # Lower riser tier (z = 0.09 .. 0.295) & upper riser tier (z = 0.295 .. 0.50)
+    _add_extruded_disk("OrganRiserLower", ORGAN_RISER_RADIUS, STAGE_TOP_Z - 0.005, 0.295, mats["DarkRosewood"])
+    _add_molding_band("OrganRiserBrassLower", ORGAN_RISER_RADIUS, 0.287, 0.022, 0.016)
+    _add_extruded_disk("OrganRiserUpper", ORGAN_RISER_RADIUS - 0.16, 0.290, ORGAN_RISER_TOP_Z, mats["PedestalWood"])
+    _add_molding_band("OrganRiserBrassUpper", ORGAN_RISER_RADIUS - 0.16, ORGAN_RISER_TOP_Z - 0.010, 0.020, 0.016)
 
 
 def _build_harmonic_compass_ring(
     col: bpy.types.Collection,
     mats: dict[str, bpy.types.Material],
 ) -> None:
-    """Embed 53 radial brushed-gold & canonical jewel compass inlays flush at z=0.09m."""
+    """Embed 53 radial brushed-gold & canonical jewel compass inlays flush at z=0.09m (r=7.45..8.15m)."""
     bm_gold = bmesh.new()
     z_inlay = STAGE_TOP_Z + 0.0008
 
-    # Subtle concentric framing rings at r=4.58m and r=5.22m
-    for r_ring, width in ((4.58, 0.014), (5.22, 0.016)):
+    # Subtle concentric framing rings at r=7.45m and r=8.15m
+    for r_ring, width in ((7.45, 0.018), (8.15, 0.020)):
         n_arc = 128
         r_in = r_ring - width * 0.5
         r_out = r_ring + width * 0.5
@@ -179,18 +179,18 @@ def _build_harmonic_compass_ring(
         # Place step 0 at front-center (-Y) and wrap counter-clockwise around the 53-EDO circle
         ang = -math.pi * 0.5 + (2.0 * math.pi * step) / 53.0
         is_canon = step in canonical_steps
-        strip_w = 0.034 if is_canon else 0.020
-        r0 = 4.58
-        r1 = 5.10 if is_canon else 5.12
+        strip_w = 0.044 if is_canon else 0.026
+        r0 = 7.45
+        r1 = 7.99 if is_canon else 8.02
         r_mid = 0.5 * (r0 + r1)
         mat_rot = Matrix.Rotation(ang, 4, "Z")
         mat_pos = Matrix.Translation((r_mid * math.cos(ang), r_mid * math.sin(ang), z_inlay))
         mat_scale = Matrix.Diagonal((r1 - r0, strip_w, 0.0028, 1.0))
         bmesh.ops.create_cube(bm_gold, size=1.0, matrix=mat_pos @ mat_rot @ mat_scale)
 
-        # Canonical & chromatic outer jewel pip embedded flush between r=5.12..5.21m
-        jewel_r0 = 5.125
-        jewel_r1 = 5.205
+        # Canonical & chromatic outer jewel pip embedded flush between r=8.025..8.135m
+        jewel_r0 = 8.025
+        jewel_r1 = 8.135
         jewel_mid = 0.5 * (jewel_r0 + jewel_r1)
         bm_j = bmesh.new()
         j_scale = Matrix.Diagonal((jewel_r1 - jewel_r0, strip_w * 1.25, 0.0032, 1.0))
@@ -246,15 +246,15 @@ def build_harmonia_mundi_stage(mats: dict[str, bpy.types.Material]) -> bpy.types
     col = bpy.data.collections.new("HarmoniaMundiStage")
     scene.collection.children.link(col)
 
-    # 1) Broad reflective dark concert hall floor (radius=22m)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=22.0, depth=0.04, location=(0.0, 0.0, -0.02))
+    # 1) Broad reflective dark concert hall floor (radius=28m)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=28.0, depth=0.04, location=(0.0, 0.0, -0.02))
     floor = bpy.context.active_object
     floor.name = "HallFloor"
     floor.data.materials.append(mats["StageFloor"])
     _link_exclusively(floor, col)
 
-    # 2) Terraced circular mahogany-and-gold amphitheater stage (lower terrace r=5.64m, upper deck r=5.40m at z=0.09m)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=STAGE_RADIUS + 0.24, depth=0.045, location=(0.0, 0.0, 0.0225))
+    # 2) Terraced circular mahogany-and-gold amphitheater stage (lower terrace r=8.72m, upper deck r=8.40m at z=0.09m)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=STAGE_RADIUS + 0.32, depth=0.045, location=(0.0, 0.0, 0.0225))
     lower_terrace = bpy.context.active_object
     lower_terrace.name = "StageLowerTerrace"
     lower_terrace.data.materials.append(mats["DarkRosewood"])
@@ -264,8 +264,8 @@ def build_harmonia_mundi_stage(mats: dict[str, bpy.types.Material]) -> bpy.types
     _link_exclusively(lower_terrace, col)
 
     bpy.ops.mesh.primitive_torus_add(
-        major_radius=STAGE_RADIUS + 0.232,
-        minor_radius=0.011,
+        major_radius=STAGE_RADIUS + 0.312,
+        minor_radius=0.012,
         major_segments=96,
         minor_segments=12,
         location=(0.0, 0.0, 0.041),
@@ -291,7 +291,7 @@ def build_harmonia_mundi_stage(mats: dict[str, bpy.types.Material]) -> bpy.types
 
     bpy.ops.mesh.primitive_torus_add(
         major_radius=STAGE_RADIUS - 0.008,
-        minor_radius=0.013,
+        minor_radius=0.014,
         major_segments=96,
         minor_segments=12,
         location=(0.0, 0.0, STAGE_TOP_Z - 0.012),
@@ -301,85 +301,85 @@ def build_harmonia_mundi_stage(mats: dict[str, bpy.types.Material]) -> bpy.types
     upper_trim.data.materials.append(mats["BrushedGold"])
     _link_exclusively(upper_trim, col)
 
-    # 3) Rear semi-circular Cathedral Organ riser (center=(0.0, 3.30), top at z=0.45m)
+    # 3) Rear semi-circular Cathedral Organ riser (center=(0.0, 5.10), top at z=0.50m)
     _build_organ_riser_mesh(col, mats)
 
-    # 4) Inlaid 53-Division Harmonic Compass Ring (radius 4.6..5.2m)
+    # 4) Inlaid 53-Division Harmonic Compass Ring (radius 7.45..8.15m)
     _build_harmonic_compass_ring(col, mats)
 
-    # 5) Concert Hall 3-Point + Architectural Uplight Rig (calibrated for AgX exposure=-0.28)
+    # 5) Concert Hall 3-Point + Architectural Uplight Rig (scaled for 8.4m stage & AgX exposure=-0.28)
     _add_spot_light(
         col,
         "HallFrontKeySpot",
-        location=(5.6, -8.2, 6.0),
-        target=(0.0, 0.2, 0.9),
-        energy=1650.0,
+        location=(8.6, -12.6, 9.0),
+        target=(0.0, 0.6, 1.0),
+        energy=3900.0,
         color=(1.0, 0.91, 0.80),
-        spot_size_deg=74.0,
+        spot_size_deg=76.0,
         spot_blend=0.72,
-        radius=1.6,
+        radius=2.4,
     )
     common._add_area_light(
         col,
         "HallIndigoFill",
-        location=(-7.8, -4.8, 4.4),
-        target=(0.0, 0.4, 1.0),
-        energy=880.0,
+        location=(-12.0, -7.5, 6.6),
+        target=(0.0, 0.8, 1.0),
+        energy=2100.0,
         color=(0.44, 0.62, 1.0),
-        size=6.0,
+        size=9.0,
     )
     common._add_area_light(
         col,
         "HallOverheadWash",
-        location=(0.0, -0.5, 8.6),
-        target=(0.0, 0.4, 0.6),
-        energy=360.0,
+        location=(0.0, 0.5, 13.0),
+        target=(0.0, 0.8, 0.8),
+        energy=820.0,
         color=(0.90, 0.93, 1.0),
-        size=8.0,
+        size=12.5,
     )
     # Warm golden architectural rim & uplights behind the Cathedral Pipe Organ
     common._add_area_light(
         col,
         "OrganBackRim",
-        location=(-0.4, 7.2, 5.0),
-        target=(0.0, 2.8, 1.9),
-        energy=1150.0,
+        location=(-0.5, 10.2, 6.8),
+        target=(0.0, 4.5, 2.1),
+        energy=2100.0,
         color=(1.0, 0.80, 0.54),
-        size=4.2,
+        size=6.2,
     )
     _add_spot_light(
         col,
         "OrganUplightLeft",
-        location=(-1.4, 4.35, 0.55),
-        target=(-0.2, 3.65, 2.8),
-        energy=260.0,
+        location=(-1.6, 6.25, 0.62),
+        target=(-0.2, 5.45, 2.95),
+        energy=300.0,
         color=(1.0, 0.78, 0.48),
-        spot_size_deg=62.0,
+        spot_size_deg=64.0,
         spot_blend=0.65,
-        radius=0.35,
+        radius=0.45,
     )
     _add_spot_light(
         col,
         "OrganUplightRight",
-        location=(1.4, 4.35, 0.55),
-        target=(0.2, 3.65, 2.8),
-        energy=260.0,
+        location=(1.6, 6.25, 0.62),
+        target=(0.2, 5.45, 2.95),
+        energy=300.0,
         color=(1.0, 0.78, 0.48),
-        spot_size_deg=62.0,
+        spot_size_deg=64.0,
         spot_blend=0.65,
-        radius=0.35,
+        radius=0.45,
     )
     # Gentle low-angle front-side accent grazing Piano & Winds without hotspots
     _add_spot_light(
         col,
         "FrontStageAccent",
-        location=(-5.2, -6.2, 3.2),
-        target=(0.4, -0.2, 0.85),
-        energy=540.0,
+        location=(-8.2, -9.6, 4.8),
+        target=(0.5, 0.2, 0.95),
+        energy=1350.0,
         color=(1.0, 0.90, 0.78),
-        spot_size_deg=68.0,
+        spot_size_deg=70.0,
         spot_blend=0.68,
-        radius=1.2,
+        radius=1.8,
     )
     return col
 
@@ -455,18 +455,25 @@ def _verify_anchors_and_clearances(anchors: list[tuple[str, bpy.types.Object, st
         )
 
     labels = [a[0] for a in anchors]
+    min_gap = float("inf")
+    min_pair = ("", "")
     for i in range(len(labels)):
         for j in range(i + 1, len(labels)):
             a, b = bounds[labels[i]], bounds[labels[j]]
             dx = max(a[0] - b[1], b[0] - a[1])
             dy = max(a[2] - b[3], b[2] - a[3])
-            gap = max(dx, dy)
-            if gap < 0.0:
+            cheb_gap = max(dx, dy)
+            euclid_gap = math.hypot(max(0.0, dx), max(0.0, dy)) if cheb_gap >= 0.0 else cheb_gap
+            if euclid_gap < min_gap:
+                min_gap = euclid_gap
+                min_pair = (labels[i], labels[j])
+            if cheb_gap < 0.0:
                 print(f"[stage_mundi] WARNING: AABB overlap {labels[i]} <-> {labels[j]} (dx={dx:.2f}, dy={dy:.2f})")
+    print(f"[stage_mundi] Minimum pairwise AABB clearance: {min_gap:.2f}m ({min_pair[0]} <-> {min_pair[1]})")
 
 
 def _setup_stage_camera(total_frames: int, fps: int = 24) -> bpy.types.Object:
-    """Configure 35s 3-phase cinematic camera choreography tracking (0.0, 0.45, 0.95)."""
+    """Configure 35s 3-phase cinematic camera choreography tracking CAMERA_TARGET (0.0, 0.90, 1.05)."""
     tx, ty, _ = CAMERA_TARGET
 
     def polar(az_deg: float, dist: float, z: float) -> tuple[float, float, float]:
@@ -478,13 +485,13 @@ def _setup_stage_camera(total_frames: int, fps: int = 24) -> bpy.types.Object:
 
     # Scale smoothly with total_frames (default 35s = 840 frames)
     keyframes = [
-        (1, polar(-13.0, 7.65, 2.38)),               # 0.0s establishing front-left sweep (all 7 visible)
-        (tf(7.0 / 35.0), polar(-4.0, 7.90, 2.34)),   # 7.0s front-center sweep past Piano/Viol/Guitar/Sitar
-        (tf(14.0 / 35.0), polar(14.0, 7.80, 2.58)),  # 14.0s front-right sweep across Harp/Sitar/Winds
-        (tf(20.0 / 35.0), polar(6.0, 8.60, 3.10)),   # 20.0s crane pull-back as Organ & Horn enter
-        (tf(24.0 / 35.0), polar(2.0, 9.25, 3.52)),   # 24.0s rising overview
-        (tf(31.0 / 35.0), polar(1.5, 9.85, 3.78)),   # 31.0s grand finale overview (all 7 & full 53-ring framed)
-        (total_frames, polar(-6.0, 9.95, 3.84)),     # 35.0s final orchestral vista
+        (1, polar(11.0, 12.85, 2.95)),               # 0.0s establishing sweep (all 7 ensembles unclipped & unobstructed)
+        (tf(7.0 / 35.0), polar(14.0, 13.00, 3.25)),  # 7.0s front-right sweep (Piano, Viol, Winds, Harp all clear)
+        (tf(14.0 / 35.0), polar(10.0, 13.15, 3.55)), # 14.0s gentle return arc across Harp/Sitar/Guitar
+        (tf(20.0 / 35.0), polar(5.0, 13.30, 3.95)),  # 20.0s crane pull-back as Organ & Horn enter
+        (tf(24.0 / 35.0), polar(1.5, 13.50, 4.35)),  # 24.0s rising overview
+        (tf(31.0 / 35.0), polar(0.5, 13.70, 4.72)),  # 31.0s grand finale overview (all 7 & full 53-ring framed)
+        (total_frames, polar(-4.0, 13.80, 4.80)),    # 35.0s final orchestral vista
     ]
 
     # Deduplicate frame indices if someone passes a very short --duration-sec
@@ -498,7 +505,7 @@ def _setup_stage_camera(total_frames: int, fps: int = 24) -> bpy.types.Object:
     return common.setup_orbit_camera(
         CAMERA_TARGET,
         unique_kf,
-        lens_mm=34.0,
+        lens_mm=32.0,
         dof_fstop=8.0,
     )
 
@@ -543,26 +550,26 @@ def build_scene(
         mats,
         organ_tl,
         collection_name="OrganTimpani53EDO",
-        anchor_location=(0.0, 3.30, 0.36),
+        anchor_location=(0.0, 5.10, 0.41),
         anchor_rotation_z_deg=0.0,
     )
 
-    # 2) Front-Left: Bosanquet 53-EDO Concert Grand Piano
+    # 2) Outer Left Wing: Bosanquet 53-EDO Concert Grand Piano
     anchor_piano = piano_bosanquet.build_instrument(
         mats,
         common.slice_timeline(full_tl, start_s, dur_s, track_ids={"piano"}),
         collection_name="BosanquetPiano",
-        anchor_location=(-2.80, -1.25, 0.0),
-        anchor_rotation_z_deg=32.0,
+        anchor_location=(-4.85, -1.05, 0.0),
+        anchor_rotation_z_deg=36.0,
     )
 
-    # 3) Front-Right: Alexandrian 53-EDO Arch-Harp
+    # 3) Outer Right Wing: Alexandrian 53-EDO Arch-Harp
     anchor_harp = harp_53edo.build_instrument(
         mats,
         common.slice_timeline(full_tl, start_s, dur_s, track_ids={"harp"}),
         collection_name="AlexandrianArchHarp",
-        anchor_location=(2.75, -1.00, 0.0),
-        anchor_rotation_z_deg=-32.0,
+        anchor_location=(4.85, -0.95, 0.0),
+        anchor_rotation_z_deg=-36.0,
     )
 
     # 4) Front-Center-Left: Concert Viol Duo (Cello + Viola)
@@ -570,8 +577,8 @@ def build_scene(
         mats,
         common.slice_timeline(full_tl, start_s, dur_s, track_ids={"cello", "viola", "string_ensemble"}),
         collection_name="ConcertViolDuo",
-        anchor_location=(-1.05, -1.85, 0.0),
-        anchor_rotation_z_deg=16.0,
+        anchor_location=(-1.85, -2.55, 0.0),
+        anchor_rotation_z_deg=15.0,
     )
 
     # 5) Front-Center-Right: 53-Fret Concert Guitar (Dotara + Pizzicato)
@@ -579,26 +586,26 @@ def build_scene(
         mats,
         common.slice_timeline(full_tl, start_s, dur_s, track_ids={"dotara", "pizzicato"}),
         collection_name="Guitar53EDO",
-        anchor_location=(1.00, -1.75, 0.0),
-        anchor_rotation_z_deg=-18.0,
+        anchor_location=(1.85, -2.45, 0.0),
+        anchor_rotation_z_deg=-16.0,
     )
 
-    # 6) Mid-Right: 22-Shruti Sitar & Gourd Ektara
+    # 6) Mid-Right Tier: 22-Shruti Sitar & Gourd Ektara
     anchor_sitar = sitar_shruti_53edo.build_instrument(
         mats,
         common.slice_timeline(full_tl, start_s, dur_s, track_ids={"sitar", "ektara"}),
         collection_name="SitarShruti53EDO",
-        anchor_location=(2.35, 0.95, 0.0),
-        anchor_rotation_z_deg=-38.0,
+        anchor_location=(3.35, 2.25, 0.0),
+        anchor_rotation_z_deg=-30.0,
     )
 
-    # 7) Mid-Left: Woodwind & Brass Consort (Clarinet, English Horn, French Horn, Bassoon)
+    # 7) Mid-Left Tier: Woodwind & Brass Consort (Clarinet, English Horn, French Horn, Bassoon)
     anchor_winds = winds_brass_53edo.build_instrument(
         mats,
         common.slice_timeline(full_tl, start_s, dur_s, track_ids={"clarinet", "english_horn", "french_horn", "bassoon"}),
         collection_name="WindsBrassConsort",
-        anchor_location=(-2.40, 0.95, 0.0),
-        anchor_rotation_z_deg=24.0,
+        anchor_location=(-3.25, 2.35, 0.0),
+        anchor_rotation_z_deg=26.0,
     )
 
     _verify_anchors_and_clearances(

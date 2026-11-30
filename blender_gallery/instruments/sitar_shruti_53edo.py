@@ -389,12 +389,53 @@ def _build_sitar_body_and_neck(
     return bridge_top, fret_glows
 
 
+def _add_standing_wave_envelope_key(
+    obj: bpy.types.Object,
+    ring_ts: list[float],
+    n_sides: int,
+    expand_factor: float = 1.8,
+) -> bpy.types.ShapeKey:
+    """Create StandingWaveEnvelope shape key expanding each ring radially around its centroid."""
+    if obj.data.shape_keys is None or "Basis" not in obj.data.shape_keys.key_blocks:
+        obj.shape_key_add(name="Basis", from_mix=False)
+    kb = obj.shape_key_add(name="StandingWaveEnvelope", from_mix=False)
+    kb.slider_min = 0.0
+    kb.slider_max = 1.6
+    kb.value = 0.0
+
+    verts = obj.data.vertices
+    for r_i, t in enumerate(ring_ts):
+        env = 0.0 if (t <= 0.0 or t >= 1.0) else math.sin(math.pi * t)
+        i0 = r_i * n_sides
+        i1 = i0 + n_sides
+        c = Vector((0.0, 0.0, 0.0))
+        for v_i in range(i0, i1):
+            c += verts[v_i].co
+        c /= float(n_sides)
+        scale_r = 1.0 + expand_factor * env
+        for v_i in range(i0, i1):
+            kb.data[v_i].co = c + (verts[v_i].co - c) * scale_r
+    return kb
+
+
+def _clamp_shape_key_handles(obj: bpy.types.Object) -> None:
+    """Use AUTO_CLAMPED Bezier handles on shape key curves so envelopes never overshoot."""
+    sk = obj.data.shape_keys
+    if not sk or not sk.animation_data or not sk.animation_data.action:
+        return
+    for fc in sk.animation_data.action.fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation = "BEZIER"
+            kp.handle_left_type = "AUTO_CLAMPED"
+            kp.handle_right_type = "AUTO_CLAMPED"
+
+
 def _build_sitar_strings(
     col: bpy.types.Collection,
     mats: dict[str, bpy.types.Material],
     bridge_top: Vector,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Build 5 main upper strings (with bold Meend + Pluck shape keys) and 13 taraf sympathetic strings."""
+    """Build 5 main upper strings (with Meend + StandingWaveEnvelope) and 13 taraf sympathetic strings."""
     u_ax, v_ax, n_ax = _sitar_frame()
     lum_mat = mats["LuminousElement"]
     main_strings: list[dict[str, Any]] = []
@@ -435,23 +476,20 @@ def _build_sitar_strings(
         kb_meend.slider_max = 1.6
         kb_meend.value = 0.0
 
-        kb_pluck = obj.shape_key_add(name="Pluck", from_mix=False)
-        kb_pluck.slider_min = -1.5
-        kb_pluck.slider_max = 1.5
-        kb_pluck.value = 0.0
-
         for v_i, vert in enumerate(obj.data.vertices):
             t = ts_arr[v_i // n_sides]
             # Bold dramatic lateral meend sweep across the curved brass frets (visible from front 3/4 camera)
             env_m = math.sin(math.pi * max(0.0, min(1.0, (t - 0.14) / 0.76))) ** 1.1 if 0.14 <= t <= 0.90 else 0.0
             kb_meend.data[v_i].co = vert.co - v_ax * (0.066 * env_m) + n_ax * (0.018 * env_m)
-            kb_pluck.data[v_i].co = vert.co + (v_ax * 0.008 + n_ax * 0.006) * math.sin(math.pi * t)
 
-        main_strings.append({"obj": obj, "kb_meend": kb_meend, "kb_pluck": kb_pluck, "idle_rgb": idle_rgb})
+        kb_env = _add_standing_wave_envelope_key(obj, ts_arr, n_sides, expand_factor=1.8)
+
+        main_strings.append({"obj": obj, "kb_meend": kb_meend, "kb_env": kb_env, "idle_rgb": idle_rgb})
 
     # 13 sympathetic taraf strings under the arched frets (warm brass idle -> vivid color on resonance)
     taraf_strings: list[dict[str, Any]] = []
     taraf_idle_rgb = (0.52, 0.42, 0.22)
+    n_rings_t = 16
     for t_i, t_step in enumerate(TARAF_STEPS):
         frac = t_i / float(SITAR_NUM_TARAF - 1)
         vy = 0.028 - frac * 0.056
@@ -463,8 +501,8 @@ def _build_sitar_strings(
         rings = []
         ts_t = []
         radius = 0.00078
-        for r_i in range(12):
-            t = r_i / 11.0
+        for r_i in range(n_rings_t):
+            t = r_i / float(n_rings_t - 1)
             c_pt = p_br.lerp(p_peg, t)
             tan = (p_peg - p_br).normalized()
             side_b = tan.cross(n_ax).normalized()
@@ -481,14 +519,7 @@ def _build_sitar_strings(
         rgb = common.vivid_53edo_color(t_step)
         obj.color = (*taraf_idle_rgb, 0.03)
 
-        obj.shape_key_add(name="Basis", from_mix=False)
-        kb = obj.shape_key_add(name="Sympathy", from_mix=False)
-        kb.slider_min = -1.5
-        kb.slider_max = 1.5
-        kb.value = 0.0
-        for v_i, vert in enumerate(obj.data.vertices):
-            t = ts_t[v_i // 6]
-            kb.data[v_i].co = vert.co + n_ax * (0.004 * math.sin(math.pi * t))
+        kb = _add_standing_wave_envelope_key(obj, ts_t, 6, expand_factor=1.45)
 
         taraf_strings.append({"obj": obj, "kb": kb, "step": t_step, "rgb": rgb, "idle_rgb": taraf_idle_rgb})
 
@@ -622,18 +653,12 @@ def _build_ektara(
     _loft_rings(bm_str, s_rings, cap_start=True, cap_end=True)
 
     str_obj = _new_mesh_obj(col, "Ektara_MonochordString", bm_str, [mats["LuminousElement"]], smooth=True)
-    str_obj.color = (0.78, 0.52, 0.20, 0.05)
+    ektara_amber = (1.0, 0.62, 0.14)
+    str_obj.color = (*ektara_amber, 0.05)
 
-    str_obj.shape_key_add(name="Basis", from_mix=False)
-    kb_e = str_obj.shape_key_add(name="Pluck", from_mix=False)
-    kb_e.slider_min = -1.5
-    kb_e.slider_max = 1.5
-    kb_e.value = 0.0
-    for v_i, vert in enumerate(str_obj.data.vertices):
-        t = ts_e[v_i // 8]
-        kb_e.data[v_i].co = vert.co + Vector((0.011, 0.007, 0.0)) * math.sin(math.pi * t)
+    kb_e = _add_standing_wave_envelope_key(str_obj, ts_e, 8, expand_factor=1.8)
 
-    return {"obj": str_obj, "kb": kb_e, "idle_rgb": (0.78, 0.52, 0.20)}
+    return {"obj": str_obj, "kb": kb_e, "idle_rgb": ektara_amber}
 
 
 def _closest_fret_index(step: int) -> int:
@@ -657,19 +682,19 @@ def _animate_sitar_and_ektara(
     if not sitar_notes and not ektara_notes:
         sitar_notes = list(timeline.get("notes", []))
 
-    # 1) Main sitar melody string (baaj) with bold meend deflection
+    # 1) Main sitar melody string (baaj) with bold Meend pitch-bend + StandingWaveEnvelope
     baaj = main_strings[0]
     b_obj = baaj["obj"]
     kb_m = baaj["kb_meend"]
-    kb_p = baaj["kb_pluck"]
+    kb_env = baaj["kb_env"]
     b_idle = baaj["idle_rgb"]
 
     b_obj.color = (*b_idle, 0.04)
     b_obj.keyframe_insert(data_path="color", frame=1)
     kb_m.value = 0.0
     kb_m.keyframe_insert(data_path="value", frame=1)
-    kb_p.value = 0.0
-    kb_p.keyframe_insert(data_path="value", frame=1)
+    kb_env.value = 0.0
+    kb_env.keyframe_insert(data_path="value", frame=1)
 
     const_b: set[int] = {1}
     for i, ev in enumerate(sitar_notes):
@@ -678,6 +703,7 @@ def _animate_sitar_and_ektara(
         f1 = min(total_frames, max(f0 + 4, common.sec_to_frame(ev["end_s"], fps)))
         next_f0 = common.sec_to_frame(sitar_notes[i + 1]["start_s"], fps) if i + 1 < len(sitar_notes) else total_frames + 10
         rgb = common.vivid_53edo_color(int(ev["step"]))
+        vel_amp = 0.85 + 0.30 * float(ev.get("vel", 0.8))
 
         if f0 > 2:
             b_obj.color = (*b_idle, 0.04)
@@ -685,12 +711,14 @@ def _animate_sitar_and_ektara(
             const_b.add(f0 - 1)
             kb_m.value = 0.0
             kb_m.keyframe_insert(data_path="value", frame=f0 - 1)
-            kb_p.value = 0.0
-            kb_p.keyframe_insert(data_path="value", frame=f0 - 1)
+            kb_env.value = 0.0
+            kb_env.keyframe_insert(data_path="value", frame=f0 - 1)
 
         peak_a = min(1.0, 0.92 + 0.10 * float(ev.get("vel", 0.8)))
         b_obj.color = (*rgb, peak_a)
         b_obj.keyframe_insert(data_path="color", frame=f0)
+        kb_env.value = vel_amp
+        kb_env.keyframe_insert(data_path="value", frame=f0)
 
         clip_end = min(f1, next_f0 - 2)
         for f in range(f0 + 2, clip_end + 1, 2):
@@ -698,6 +726,14 @@ def _animate_sitar_and_ektara(
             a_val = 0.04 + (peak_a - 0.04) * max(0.0, 1.0 - (u ** 2.4))
             b_obj.color = (*rgb, a_val)
             b_obj.keyframe_insert(data_path="color", frame=f)
+
+            kb_env.value = vel_amp * (max(0.0, 1.0 - u) ** 1.5)
+            kb_env.keyframe_insert(data_path="value", frame=f)
+
+        if clip_end > f0:
+            u_end = min(1.0, ((clip_end - 1) / float(fps) - ev["start_s"]) / max(0.08, dur_s))
+            kb_env.value = vel_amp * (max(0.0, 1.0 - u_end) ** 1.5)
+            kb_env.keyframe_insert(data_path="value", frame=clip_end)
 
         slide = float(ev.get("slide_from_cents", 0.0))
         if abs(slide) > 0.1:
@@ -713,45 +749,59 @@ def _animate_sitar_and_ektara(
             kb_m.value = 0.0
             kb_m.keyframe_insert(data_path="value", frame=f0)
 
-        vib_end = min(f0 + min(26, max(8, int(round(dur_s * fps)))), clip_end)
-        for k in range(vib_end - f0 + 1):
-            kb_p.value = (1.0 if k % 2 == 0 else -1.0) * 0.95 * math.exp(-0.11 * k)
-            kb_p.keyframe_insert(data_path="value", frame=f0 + k)
-
         if clip_end + 1 < next_f0 and clip_end + 1 <= total_frames:
             b_obj.color = (*b_idle, 0.04)
             b_obj.keyframe_insert(data_path="color", frame=clip_end + 1)
             const_b.add(clip_end + 1)
             kb_m.value = 0.0
             kb_m.keyframe_insert(data_path="value", frame=clip_end + 1)
-            kb_p.value = 0.0
-            kb_p.keyframe_insert(data_path="value", frame=clip_end + 1)
+            kb_env.value = 0.0
+            kb_env.keyframe_insert(data_path="value", frame=clip_end + 1)
 
     for idx_ch in range(4):
         common.set_constant_segment(b_obj, "color", idx_ch, const_b)
+    _clamp_shape_key_handles(b_obj)
 
     for s_i, sinfo in enumerate(main_strings[1:], start=1):
         sobj = sinfo["obj"]
+        skb_env = sinfo["kb_env"]
         sidle = sinfo["idle_rgb"]
         sobj.color = (*sidle, 0.04)
         sobj.keyframe_insert(data_path="color", frame=1)
+        skb_env.value = 0.0
+        skb_env.keyframe_insert(data_path="value", frame=1)
         const_s: set[int] = {1}
-        for ev in sitar_notes:
-            if s_i == 4 or (int(ev["step"]) % 53 in (0, 31, 53)):
-                f0 = common.sec_to_frame(ev["start_s"], fps)
-                f1 = min(total_frames, common.sec_to_frame(ev["end_s"], fps))
-                if f0 > 2:
-                    sobj.color = (*sidle, 0.04)
-                    sobj.keyframe_insert(data_path="color", frame=f0 - 1)
-                    const_s.add(f0 - 1)
-                sobj.color = (1.0, 0.82, 0.34, 0.45)
-                sobj.keyframe_insert(data_path="color", frame=f0)
-                if f1 + 1 <= total_frames:
-                    sobj.color = (*sidle, 0.04)
-                    sobj.keyframe_insert(data_path="color", frame=f1 + 1)
-                    const_s.add(f1 + 1)
+        matched_evts = [
+            ev for ev in sitar_notes
+            if s_i == 4 or (int(ev["step"]) % 53 in (0, 31, 53))
+        ]
+        for idx_m, ev in enumerate(matched_evts):
+            f0 = common.sec_to_frame(ev["start_s"], fps)
+            f1 = min(total_frames, common.sec_to_frame(ev["end_s"], fps))
+            next_f0 = common.sec_to_frame(matched_evts[idx_m + 1]["start_s"], fps) if idx_m + 1 < len(matched_evts) else total_frames + 10
+            clip_end = min(f1, next_f0 - 2)
+            if f0 > 2:
+                sobj.color = (*sidle, 0.04)
+                sobj.keyframe_insert(data_path="color", frame=f0 - 1)
+                const_s.add(f0 - 1)
+                skb_env.value = 0.0
+                skb_env.keyframe_insert(data_path="value", frame=f0 - 1)
+            sobj.color = (1.0, 0.82, 0.34, 0.45)
+            sobj.keyframe_insert(data_path="color", frame=f0)
+            skb_env.value = 0.50
+            skb_env.keyframe_insert(data_path="value", frame=f0)
+            if clip_end > f0:
+                skb_env.value = 0.12
+                skb_env.keyframe_insert(data_path="value", frame=clip_end)
+            if clip_end + 1 < next_f0 and clip_end + 1 <= total_frames:
+                sobj.color = (*sidle, 0.04)
+                sobj.keyframe_insert(data_path="color", frame=clip_end + 1)
+                const_s.add(clip_end + 1)
+                skb_env.value = 0.0
+                skb_env.keyframe_insert(data_path="value", frame=clip_end + 1)
         for idx_ch in range(4):
             common.set_constant_segment(sobj, "color", idx_ch, const_s)
+        _clamp_shape_key_handles(sobj)
 
     # 2) 22 Arched Fret Jewel Markers
     notes_by_fret: dict[int, list[dict[str, Any]]] = {fi: [] for fi in range(SITAR_NUM_FRETS)}
@@ -788,7 +838,7 @@ def _animate_sitar_and_ektara(
         for ch in range(4):
             common.set_constant_segment(f_obj, "color", ch, const_f)
 
-    # 3) 13 Taraf sympathetic strings (dark bronze idle -> vivid jewel shimmer when sympathetic!)
+    # 3) 13 Taraf sympathetic strings (dark bronze idle -> vivid jewel shimmer with smooth StandingWaveEnvelope)
     for tinfo in taraf_strings:
         tobj = tinfo["obj"]
         tkb = tinfo["kb"]
@@ -801,43 +851,57 @@ def _animate_sitar_and_ektara(
         tkb.keyframe_insert(data_path="value", frame=1)
         const_t: set[int] = {1}
 
+        sym_evts: list[tuple[dict[str, Any], float]] = []
         for ev in sitar_notes:
             pc = int(ev["step"]) % 53
             diff = min(abs(t_step - pc), 53 - abs(t_step - pc))
             if diff <= 1:
-                peak_sym = 0.98
+                sym_evts.append((ev, 0.98))
             elif abs((t_step - pc) % 53 - 31) <= 1 or abs((t_step - pc) % 53 - 22) <= 1:
-                peak_sym = 0.55
-            else:
-                continue
+                sym_evts.append((ev, 0.55))
+
+        for idx_s, (ev, peak_sym) in enumerate(sym_evts):
             f0 = common.sec_to_frame(ev["start_s"], fps) + 1
             f1 = min(total_frames, common.sec_to_frame(ev["end_s"], fps) + 2)
+            next_f0 = common.sec_to_frame(sym_evts[idx_s + 1][0]["start_s"], fps) + 1 if idx_s + 1 < len(sym_evts) else total_frames + 10
+            clip_end = min(f1, next_f0 - 2)
             if f0 > 2:
                 tobj.color = (*t_idle, 0.03)
                 tobj.keyframe_insert(data_path="color", frame=f0 - 1)
                 const_t.add(f0 - 1)
+                tkb.value = 0.0
+                tkb.keyframe_insert(data_path="value", frame=f0 - 1)
             tobj.color = (*t_rgb, peak_sym)
             tobj.keyframe_insert(data_path="color", frame=f0 + 1)
-            if f1 > f0 + 1:
+            if clip_end > f0 + 1:
                 tobj.color = (*t_rgb, peak_sym * 0.85)
-                tobj.keyframe_insert(data_path="color", frame=f1)
-            for k in range(min(22, max(4, f1 - f0))):
-                tkb.value = (0.9 if k % 2 == 0 else -0.9) * peak_sym * math.exp(-0.08 * k)
-                tkb.keyframe_insert(data_path="value", frame=f0 + k)
-            if f1 + 1 <= total_frames:
+                tobj.keyframe_insert(data_path="color", frame=clip_end)
+
+            tkb.value = peak_sym
+            tkb.keyframe_insert(data_path="value", frame=f0)
+            for f in range(f0 + 2, clip_end + 1, 2):
+                tkb.value = peak_sym * math.exp(-0.08 * (f - f0))
+                tkb.keyframe_insert(data_path="value", frame=f)
+            if clip_end > f0:
+                tkb.value = peak_sym * math.exp(-0.08 * (clip_end - f0))
+                tkb.keyframe_insert(data_path="value", frame=clip_end)
+
+            if clip_end + 1 < next_f0 and clip_end + 1 <= total_frames:
                 tobj.color = (*t_idle, 0.03)
-                tobj.keyframe_insert(data_path="color", frame=f1 + 1)
-                const_t.add(f1 + 1)
+                tobj.keyframe_insert(data_path="color", frame=clip_end + 1)
+                const_t.add(clip_end + 1)
                 tkb.value = 0.0
-                tkb.keyframe_insert(data_path="value", frame=f1 + 1)
+                tkb.keyframe_insert(data_path="value", frame=clip_end + 1)
 
         for ch in range(4):
             common.set_constant_segment(tobj, "color", ch, const_t)
+        _clamp_shape_key_handles(tobj)
 
-    # 4) Ektara vertical monochord string pulsing on ektara track notes
+    # 4) Ektara vertical monochord string pulsing with warm golden-amber resonance & StandingWaveEnvelope
     e_obj = ektara["obj"]
     e_kb = ektara["kb"]
     e_idle = ektara["idle_rgb"]
+    e_amber = (1.0, 0.62, 0.14)
     e_obj.color = (*e_idle, 0.05)
     e_obj.keyframe_insert(data_path="color", frame=1)
     e_kb.value = 0.0
@@ -848,7 +912,7 @@ def _animate_sitar_and_ektara(
         f0 = common.sec_to_frame(ev["start_s"], fps)
         f1 = min(total_frames, max(f0 + 3, common.sec_to_frame(ev["end_s"], fps)))
         next_f0 = common.sec_to_frame(ektara_notes[i + 1]["start_s"], fps) if i + 1 < len(ektara_notes) else total_frames + 10
-        rgb = common.vivid_53edo_color(int(ev["step"]))
+        vel_amp = 0.85 + 0.25 * float(ev.get("vel", 0.7))
 
         if f0 > 2:
             e_obj.color = (*e_idle, 0.05)
@@ -858,18 +922,22 @@ def _animate_sitar_and_ektara(
             e_kb.keyframe_insert(data_path="value", frame=f0 - 1)
 
         peak_a = min(1.0, 0.88 + 0.14 * float(ev.get("vel", 0.7)))
-        e_obj.color = (*rgb, peak_a)
+        e_obj.color = (*e_amber, peak_a)
         e_obj.keyframe_insert(data_path="color", frame=f0)
+        e_kb.value = vel_amp
+        e_kb.keyframe_insert(data_path="value", frame=f0)
 
         clip_end = min(f1, next_f0 - 2)
         for f in range(f0 + 2, clip_end + 1, 2):
             u = min(1.0, ((f - 1) / float(fps) - ev["start_s"]) / max(0.08, float(ev["dur_s"])))
-            e_obj.color = (*rgb, 0.05 + (peak_a - 0.05) * max(0.0, 1.0 - (u ** 2.1)))
+            e_obj.color = (*e_amber, 0.05 + (peak_a - 0.05) * max(0.0, 1.0 - (u ** 2.1)))
             e_obj.keyframe_insert(data_path="color", frame=f)
+            e_kb.value = vel_amp * math.exp(-0.14 * (f - f0))
+            e_kb.keyframe_insert(data_path="value", frame=f)
 
-        for k in range(min(14, max(4, clip_end - f0 + 1))):
-            e_kb.value = (1.0 if k % 2 == 0 else -1.0) * 0.9 * math.exp(-0.14 * k)
-            e_kb.keyframe_insert(data_path="value", frame=f0 + k)
+        if clip_end > f0:
+            e_kb.value = vel_amp * math.exp(-0.14 * (clip_end - f0))
+            e_kb.keyframe_insert(data_path="value", frame=clip_end)
 
         if clip_end + 1 < next_f0 and clip_end + 1 <= total_frames:
             e_obj.color = (*e_idle, 0.05)
@@ -880,6 +948,7 @@ def _animate_sitar_and_ektara(
 
     for idx_ch in range(4):
         common.set_constant_segment(e_obj, "color", idx_ch, const_e)
+    _clamp_shape_key_handles(e_obj)
 
 
 def build_instrument(
@@ -923,9 +992,9 @@ def build_instrument(
     )
 
 
-def build_scene() -> dict[str, Any]:
+def build_scene(taa_samples: int = 16) -> dict[str, Any]:
     """Assemble the standalone 05_shruti_sitar_53edo showcase scene."""
-    scene = common.reset_scene(fps=24, res_x=1920, res_y=1080, taa_samples=8)
+    scene = common.reset_scene(fps=24, res_x=1920, res_y=1080, taa_samples=taa_samples)
     scene.view_settings.exposure = -0.34
     mats = common.create_studio_materials()
 
@@ -964,7 +1033,8 @@ def main() -> None:
     stills_only = "--stills-only" in argv
     render_vid = "--render-video" in argv
 
-    timeline = build_scene()
+    taa = 8 if render_vid else 16
+    timeline = build_scene(taa_samples=taa)
     common.save_blend(BLEND_PATH)
 
     if stills_only:

@@ -287,10 +287,24 @@ class RangeRequestHandler(SimpleHTTPRequestHandler):
     """SimpleHTTPRequestHandler with full HTTP Range (206) + /api/library discovery."""
 
     protocol_version = "HTTP/1.1"
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        ".mp4": "video/mp4",
+        ".webm": "video/webm",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+    }
 
     def __init__(self, *args, directory: Optional[str] = None, **kwargs):
         self._repo_root = Path(__file__).resolve().parent.parent
         super().__init__(*args, directory=directory or str(self._repo_root), **kwargs)
+
+    def handle(self) -> None:
+        """Swallow benign client socket resets when browsers cancel Range probes."""
+        try:
+            super().handle()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def _send_library_json(self, send_body: bool) -> None:
         payload = json.dumps(build_library_payload(self._repo_root)).encode("utf-8")

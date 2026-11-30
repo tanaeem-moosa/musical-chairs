@@ -476,12 +476,53 @@ def _build_neck_headstock_and_frets(
     return fret_bars
 
 
+def _add_standing_wave_envelope_key(
+    obj: bpy.types.Object,
+    ring_ts: list[float],
+    n_sides: int,
+    expand_factor: float = 1.6,
+) -> bpy.types.ShapeKey:
+    """Create StandingWaveEnvelope shape key expanding each ring radially around its centroid."""
+    if obj.data.shape_keys is None or "Basis" not in obj.data.shape_keys.key_blocks:
+        obj.shape_key_add(name="Basis", from_mix=False)
+    kb = obj.shape_key_add(name="StandingWaveEnvelope", from_mix=False)
+    kb.slider_min = 0.0
+    kb.slider_max = 1.6
+    kb.value = 0.0
+
+    verts = obj.data.vertices
+    for r_i, t in enumerate(ring_ts):
+        env = 0.0 if (t <= 0.0 or t >= 1.0) else math.sin(math.pi * t)
+        i0 = r_i * n_sides
+        i1 = i0 + n_sides
+        c = Vector((0.0, 0.0, 0.0))
+        for v_i in range(i0, i1):
+            c += verts[v_i].co
+        c /= float(n_sides)
+        scale_r = 1.0 + expand_factor * env
+        for v_i in range(i0, i1):
+            kb.data[v_i].co = c + (verts[v_i].co - c) * scale_r
+    return kb
+
+
+def _clamp_shape_key_handles(obj: bpy.types.Object) -> None:
+    """Use AUTO_CLAMPED Bezier handles on shape key curves so envelopes never overshoot."""
+    sk = obj.data.shape_keys
+    if not sk or not sk.animation_data or not sk.animation_data.action:
+        return
+    for fc in sk.animation_data.action.fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation = "BEZIER"
+            kp.handle_left_type = "AUTO_CLAMPED"
+            kp.handle_right_type = "AUTO_CLAMPED"
+
+
 def _build_strings(
     col: bpy.types.Collection,
     mats: dict[str, bpy.types.Material],
     guitar_mat: Matrix,
 ) -> list[dict[str, Any]]:
-    """Build 6 individual vibrating strings with Pluck shape keys sharing LuminousElement."""
+    """Build 6 individual vibrating strings with StandingWaveEnvelope shape keys sharing LuminousElement."""
     lum_mat = mats["LuminousElement"]
     strings: list[dict[str, Any]] = []
     n_rings = 24
@@ -527,16 +568,7 @@ def _build_strings(
         idle_rgb = STRING_IDLE_COLORS[s_idx]
         obj.color = (idle_rgb[0], idle_rgb[1], idle_rgb[2], 0.04)
 
-        obj.shape_key_add(name="Basis", from_mix=False)
-        kb = obj.shape_key_add(name="Pluck", from_mix=False)
-        kb.slider_min = -1.6
-        kb.slider_max = 1.6
-        kb.value = 0.0
-        amp = 0.009 + 0.0035 * (1.0 - s_idx / 5.0)
-        lat_world = (guitar_mat.to_3x3() @ Vector((0.0, 0.85, 0.45))).normalized()
-        for v_i, vert in enumerate(obj.data.vertices):
-            t = ts_vib[v_i // n_sides]
-            kb.data[v_i].co = vert.co + lat_world * (amp * math.sin(math.pi * t))
+        kb = _add_standing_wave_envelope_key(obj, ts_vib, n_sides, expand_factor=1.6)
 
         strings.append({
             "obj": obj,
@@ -734,7 +766,7 @@ def _animate_guitar(
         for ch in range(4):
             common.set_constant_segment(bar_obj, "color", ch, const_frames)
 
-    # 6 strings: vivid jewel color + damped standing-wave oscillation
+    # 6 strings: vivid jewel color + smooth StandingWaveEnvelope exponential decay
     for s_idx, sinfo in enumerate(strings):
         obj = sinfo["obj"]
         kb = sinfo["kb"]
@@ -755,43 +787,60 @@ def _animate_guitar(
             f1 = min(total_frames, max(f0 + 3, common.sec_to_frame(ev["start_s"] + min(dur_s, 1.8), fps)))
             next_f0 = common.sec_to_frame(evts[i + 1]["start_s"], fps) if i + 1 < len(evts) else total_frames + 10
             rgb = common.vivid_53edo_color(int(ev["step"]))
+            vel_amp = 0.85 + 0.30 * float(ev.get("vel", 0.8))
 
             if f0 > 2:
-                obj.color = (*idle_rgb, 0.04)
-                obj.keyframe_insert(data_path="color", frame=f0 - 1)
-                const_frames_c.add(f0 - 1)
-                kb.value = 0.0
-                kb.keyframe_insert(data_path="value", frame=f0 - 1)
+                prev_f = f0 - 1
+                pre_alpha = 0.04
+                pre_env = 0.0
+                if i > 0:
+                    prev_ev = evts[i - 1]
+                    prev_dur = min(float(prev_ev["dur_s"]), 1.8)
+                    elapsed_prev = (prev_f - 1) / float(fps) - float(prev_ev["start_s"])
+                    if 0.0 < elapsed_prev < prev_dur:
+                        u_prev = elapsed_prev / max(0.08, prev_dur)
+                        prev_peak = min(1.0, 0.90 + 0.12 * float(prev_ev.get("vel", 0.8)))
+                        pre_alpha = 0.04 + (prev_peak - 0.04) * max(0.0, 1.0 - (u_prev ** 2.2))
+                        prev_vel = 0.85 + 0.30 * float(prev_ev.get("vel", 0.8))
+                        pre_env = prev_vel * math.exp(-3.0 * u_prev)
+                obj.color = (*idle_rgb, pre_alpha)
+                obj.keyframe_insert(data_path="color", frame=prev_f)
+                const_frames_c.add(prev_f)
+                kb.value = pre_env
+                kb.keyframe_insert(data_path="value", frame=prev_f)
 
             peak_a = min(1.0, 0.90 + 0.12 * float(ev.get("vel", 0.8)))
             obj.color = (*rgb, peak_a)
             obj.keyframe_insert(data_path="color", frame=f0)
+            kb.value = vel_amp
+            kb.keyframe_insert(data_path="value", frame=f0)
 
             clip_end = min(f1, next_f0 - 2)
+            decay_s = max(0.08, min(dur_s, 1.8))
             for f in range(f0 + 2, clip_end + 1, 2):
-                u = min(1.0, ((f - 1) / float(fps) - ev["start_s"]) / max(0.08, min(dur_s, 1.8)))
+                u = min(1.0, ((f - 1) / float(fps) - ev["start_s"]) / decay_s)
                 a_val = 0.04 + (peak_a - 0.04) * max(0.0, 1.0 - (u ** 2.2))
                 obj.color = (*rgb, a_val)
                 obj.keyframe_insert(data_path="color", frame=f)
+
+                kb.value = vel_amp * math.exp(-3.0 * u)
+                kb.keyframe_insert(data_path="value", frame=f)
+
+            if clip_end > f0:
+                u_end = min(1.0, ((clip_end - 1) / float(fps) - ev["start_s"]) / decay_s)
+                kb.value = vel_amp * math.exp(-3.0 * u_end)
+                kb.keyframe_insert(data_path="value", frame=clip_end)
 
             if clip_end + 1 < next_f0 and clip_end + 1 <= total_frames:
                 obj.color = (*idle_rgb, 0.04)
                 obj.keyframe_insert(data_path="color", frame=clip_end + 1)
                 const_frames_c.add(clip_end + 1)
-
-            vib_frames = min(30, max(8, int(round(min(dur_s, 1.25) * fps))))
-            vib_end = min(f0 + vib_frames, next_f0 - 2, total_frames)
-            vel_amp = 0.90 + 0.45 * float(ev.get("vel", 0.8))
-            for k in range(vib_end - f0 + 1):
-                damp = math.exp(-0.10 * k)
-                kb.value = vel_amp * damp * (1.0 if k % 2 == 0 else -1.0)
-                kb.keyframe_insert(data_path="value", frame=f0 + k)
-            if vib_end + 1 < next_f0 and vib_end + 1 <= total_frames:
                 kb.value = 0.0
-                kb.keyframe_insert(data_path="value", frame=vib_end + 1)
+                kb.keyframe_insert(data_path="value", frame=clip_end + 1)
 
         for idx_ch in range(4):
             common.set_constant_segment(obj, "color", idx_ch, const_frames_c)
+        _clamp_shape_key_handles(obj)
 
 
 def build_instrument(
@@ -830,9 +879,9 @@ def build_instrument(
     )
 
 
-def build_scene() -> dict[str, Any]:
+def build_scene(taa_samples: int = 16) -> dict[str, Any]:
     """Assemble the standalone 02_guitar_53edo showcase scene."""
-    scene = common.reset_scene(fps=24, res_x=1920, res_y=1080, taa_samples=8)
+    scene = common.reset_scene(fps=24, res_x=1920, res_y=1080, taa_samples=taa_samples)
     scene.view_settings.exposure = -0.34
     mats = common.create_studio_materials()
 
@@ -872,13 +921,18 @@ def main() -> None:
     stills_only = "--stills-only" in argv
     render_vid = "--render-video" in argv
 
-    timeline = build_scene()
+    taa = 8 if render_vid else 16
+    timeline = build_scene(taa_samples=taa)
     common.save_blend(BLEND_PATH)
 
     if stills_only:
+        f_camp = common.sec_to_frame(3.5, 24)
         frame_specs = [
             ("idle", 1),
-            ("campanella", common.sec_to_frame(3.5, 24)),
+            ("campanella", f_camp),
+            ("campanella_f0", f_camp),
+            ("campanella_f1", f_camp + 1),
+            ("campanella_f2", f_camp + 2),
             ("chord", common.sec_to_frame(11.0, 24)),
         ]
         rendered = common.render_diagnostic_stills(frame_specs, OUT_DIR, "diag_guitar")

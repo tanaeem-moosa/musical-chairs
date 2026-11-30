@@ -595,7 +595,7 @@ def render_video(
     fps: int = 24,
     keep_frames: bool = False,
 ) -> Path:
-    """Render JPEG Q96 sequence in EEVEE Next GPU, encode VP9+Opus .webm, and verify."""
+    """Render JPEG Q96 sequence in EEVEE Next GPU, encode BT.709 TV-range WebM + MP4 + poster."""
     scene = bpy.context.scene
     scene.frame_start = 1
     scene.frame_end = total_frames
@@ -607,13 +607,35 @@ def render_video(
 
     webm_path = Path(out_webm)
     webm_path.parent.mkdir(parents=True, exist_ok=True)
+    mp4_path = webm_path.with_suffix(".mp4")
+    poster_path = webm_path.with_name(f"{webm_path.stem}_poster.jpg")
 
     scene.render.image_settings.file_format = "JPEG"
     scene.render.image_settings.quality = 96
     scene.render.filepath = str(frames_dir / "frame_")
     bpy.ops.render.render(animation=True)
 
-    cmd = [
+    # Extract a crisp representative poster JPEG (~45% through timeline) before removing frames
+    rep_idx = max(1, min(total_frames, int(round(total_frames * 0.45))))
+    rep_frame = frames_dir / f"frame_{rep_idx:04d}.jpg"
+    if not rep_frame.exists():
+        jpgs = sorted(frames_dir.glob("frame_*.jpg"))
+        rep_frame = jpgs[len(jpgs) // 2] if jpgs else rep_frame
+    if rep_frame.exists():
+        subprocess.run(
+            ["ffmpeg", "-y", "-i", str(rep_frame), "-q:v", "3", str(poster_path)],
+            check=True,
+        )
+
+    bt709_vf = "scale=in_range=full:out_range=limited,format=yuv420p"
+    color_flags = [
+        "-color_range", "tv",
+        "-colorspace", "bt709",
+        "-color_primaries", "bt709",
+        "-color_trc", "bt709",
+    ]
+
+    cmd_webm = [
         "ffmpeg",
         "-y",
         "-framerate",
@@ -632,8 +654,9 @@ def render_video(
         "1",
         "-tile-columns",
         "2",
-        "-pix_fmt",
-        "yuv420p",
+        "-vf",
+        bt709_vf,
+        *color_flags,
         "-c:a",
         "libopus",
         "-b:a",
@@ -641,24 +664,59 @@ def render_video(
         "-shortest",
         str(webm_path),
     ]
-    subprocess.run(cmd, check=True)
+    subprocess.run(cmd_webm, check=True)
+
+    cmd_mp4 = [
+        "ffmpeg",
+        "-y",
+        "-framerate",
+        str(fps),
+        "-i",
+        str(frames_dir / "frame_%04d.jpg"),
+        "-i",
+        str(wav_path),
+        "-c:v",
+        "libx264",
+        "-profile:v",
+        "high",
+        "-level",
+        "4.1",
+        "-crf",
+        "20",
+        "-preset",
+        "medium",
+        "-vf",
+        bt709_vf,
+        *color_flags,
+        "-movflags",
+        "+faststart",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "192k",
+        "-shortest",
+        str(mp4_path),
+    ]
+    subprocess.run(cmd_mp4, check=True)
+
     if not keep_frames and frames_dir.exists():
         shutil.rmtree(frames_dir)
 
-    probe = subprocess.run(
-        [
-            "ffprobe",
-            "-v",
-            "error",
-            "-show_entries",
-            "format=duration,size:stream=codec_name,width,height,r_frame_rate",
-            "-of",
-            "default=noprint_wrappers=1",
-            str(webm_path),
-        ],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    print(f"[render_video] Verified {webm_path}:\n{probe.stdout.strip()}")
+    for vid_path in (webm_path, mp4_path):
+        probe = subprocess.run(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-show_entries",
+                "format=duration,size:stream=codec_name,width,height,pix_fmt,color_range,color_space,r_frame_rate",
+                "-of",
+                "default=noprint_wrappers=1",
+                str(vid_path),
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        print(f"[render_video] Verified {vid_path}:\n{probe.stdout.strip()}")
     return webm_path

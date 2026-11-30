@@ -9,8 +9,7 @@ from typing import Any
 
 import bmesh
 import bpy
-import mathutils
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
@@ -35,7 +34,60 @@ TROMBONE_STEP_MAX = 0
 
 
 # ---------------------------------------------------------------------------
-# Geometry helpers
+# Local Translucent Acoustic Materials (never mutates shared mats dict)
+# ---------------------------------------------------------------------------
+
+def _get_or_create_translucent_emission_mat(
+    name: str,
+    emission_mult: float,
+    use_uv_grad: bool = False,
+) -> bpy.types.Material:
+    """Create a BLENDED additive-transparent emission shader driven by Object Info Color & Alpha."""
+    existing = bpy.data.materials.get(name)
+    if existing is not None:
+        return existing
+
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    mat.surface_render_method = "BLENDED"
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+    nodes.clear()
+
+    out = nodes.new("ShaderNodeOutputMaterial")
+    add = nodes.new("ShaderNodeAddShader")
+    transp = nodes.new("ShaderNodeBsdfTransparent")
+    emit = nodes.new("ShaderNodeEmission")
+    obj_info = nodes.new("ShaderNodeObjectInfo")
+
+    str_mul = nodes.new("ShaderNodeMath")
+    str_mul.operation = "MULTIPLY"
+    str_mul.inputs[1].default_value = emission_mult
+
+    if use_uv_grad:
+        uv_node = nodes.new("ShaderNodeUVMap")
+        uv_node.uv_map = "ThroatGrad"
+        sep = nodes.new("ShaderNodeSeparateXYZ")
+        grad_mul = nodes.new("ShaderNodeMath")
+        grad_mul.operation = "MULTIPLY"
+        links.new(uv_node.outputs["UV"], sep.inputs["Vector"])
+        links.new(obj_info.outputs["Alpha"], grad_mul.inputs[0])
+        links.new(sep.outputs["X"], grad_mul.inputs[1])
+        links.new(grad_mul.outputs["Value"], str_mul.inputs[0])
+    else:
+        links.new(obj_info.outputs["Alpha"], str_mul.inputs[0])
+
+    links.new(obj_info.outputs["Color"], emit.inputs["Color"])
+    links.new(str_mul.outputs["Value"], emit.inputs["Strength"])
+
+    links.new(transp.outputs["BSDF"], add.inputs[0])
+    links.new(emit.outputs["Emission"], add.inputs[1])
+    links.new(add.outputs["Shader"], out.inputs["Surface"])
+    return mat
+
+
+# ---------------------------------------------------------------------------
+# Geometry Helpers
 # ---------------------------------------------------------------------------
 
 def _make_mesh_obj(
@@ -115,16 +167,21 @@ def _add_tube_along_points(
     cap_start: bool = True,
     cap_end: bool = True,
     mat_idx: int = 0,
+    closed: bool = False,
 ) -> None:
     rings: list[list[bmesh.types.BMVert]] = []
     prev_n = Vector((1.0, 0.0, 0.0))
+    n_pts = len(pts)
     for i, p in enumerate(pts):
-        if i == 0:
+        if closed:
+            tangent = (pts[(i + 1) % n_pts] - pts[(i - 1) % n_pts]).normalized()
+        elif i == 0:
             tangent = (pts[1] - pts[0]).normalized()
-        elif i == len(pts) - 1:
+        elif i == n_pts - 1:
             tangent = (pts[-1] - pts[-2]).normalized()
         else:
             tangent = (pts[i + 1] - pts[i - 1]).normalized()
+
         if abs(tangent.dot(prev_n)) > 0.96:
             alt = Vector((0.0, 1.0, 0.0)) if abs(tangent.y) < 0.9 else Vector((0.0, 0.0, 1.0))
             n_vec = tangent.cross(alt).normalized()
@@ -141,7 +198,11 @@ def _add_tube_along_points(
             ring.append(bm.verts.new(p + offset))
         rings.append(ring)
 
-    _loft_rings(bm, rings, cap_start=cap_start, cap_end=cap_end, mat_idx=mat_idx)
+    if closed:
+        rings.append(rings[0])
+        _loft_rings(bm, rings, cap_start=False, cap_end=False, mat_idx=mat_idx)
+    else:
+        _loft_rings(bm, rings, cap_start=cap_start, cap_end=cap_end, mat_idx=mat_idx)
 
 
 def _add_cylinder_between(
@@ -154,6 +215,32 @@ def _add_cylinder_between(
     mat_idx: int = 0,
 ) -> None:
     _add_tube_along_points(bm, [p0, p1], [r0, r1], n_sides=n_sides, mat_idx=mat_idx)
+
+
+def _bell_flare_radius(t: float, r_throat: float, r_rim: float) -> float:
+    flare = (math.exp(3.4 * t) - 1.0) / (math.exp(3.4) - 1.0)
+    return r_throat + (r_rim - r_throat) * flare
+
+
+def _add_hollow_rim_bead(
+    bm: bmesh.types.BMesh,
+    center: Vector,
+    axis_dir: Vector,
+    radius: float,
+    tube_r: float = 0.0028,
+    n_seg: int = 32,
+    mat_idx: int = 1,
+) -> None:
+    """Add an open hollow rolled trim ring around a bell mouth (never capping the bell)."""
+    axis = axis_dir.normalized()
+    ref = Vector((1.0, 0.0, 0.0)) if abs(axis.x) < 0.9 else Vector((0.0, 1.0, 0.0))
+    u_vec = axis.cross(ref).normalized()
+    v_vec = axis.cross(u_vec).normalized()
+    pts = [
+        center + (u_vec * math.cos(2.0 * math.pi * k / n_seg) + v_vec * math.sin(2.0 * math.pi * k / n_seg)) * radius
+        for k in range(n_seg)
+    ]
+    _add_tube_along_points(bm, pts, [tube_r] * n_seg, n_sides=10, mat_idx=mat_idx, closed=True)
 
 
 def _add_flared_bell(
@@ -178,9 +265,7 @@ def _add_flared_bell(
     inner_rings: list[list[bmesh.types.BMVert]] = []
     for i in range(n_len + 1):
         t = i / float(n_len)
-        # Exponential acoustic flare profile
-        flare = (math.exp(3.4 * t) - 1.0) / (math.exp(3.4) - 1.0)
-        r_out = r_throat + (r_rim - r_throat) * flare
+        r_out = _bell_flare_radius(t, r_throat, r_rim)
         r_in = max(0.002, r_out - wall_thick * (1.0 + 0.6 * t))
         c = center_base + axis * (t * length)
         ro = []
@@ -193,7 +278,6 @@ def _add_flared_bell(
         outer_rings.append(ro)
         inner_rings.append(ri)
 
-    # Outer wall, rim bridge, and inner bell throat
     _loft_rings(bm, outer_rings, cap_start=False, cap_end=False, mat_idx=mat_idx)
     _loft_rings(bm, [outer_rings[-1], inner_rings[-1]], cap_start=False, cap_end=False, mat_idx=mat_idx)
     _loft_rings(bm, list(reversed(inner_rings)), cap_start=False, cap_end=False, mat_idx=mat_idx)
@@ -209,6 +293,121 @@ def _build_floor_stand_base(
     _add_cylinder_between(bm, Vector((0.0, 0.0, 0.025)), Vector((0.0, 0.0, 0.036)), radius * 0.34, radius * 0.24, n_sides=24, mat_idx=0)
 
 
+def _assign_uv_grad(bm: bmesh.types.BMesh, ring_u_values: list[float], rings: list[list[bmesh.types.BMVert]]) -> None:
+    """Store axial fade factor in UV layer 'ThroatGrad' (U coordinate) for seamless edge falloff."""
+    uv_layer = bm.loops.layers.uv.new("ThroatGrad")
+    vert_u: dict[bmesh.types.BMVert, float] = {}
+    for u_val, ring in zip(ring_u_values, rings):
+        for v in ring:
+            vert_u[v] = u_val
+    for f in bm.faces:
+        for loop in f.loops:
+            loop[uv_layer].uv = (vert_u.get(loop.vert, 0.0), 0.5)
+
+
+def _add_bell_acoustic_fx(
+    col: bpy.types.Collection,
+    prefix: str,
+    parent: bpy.types.Object,
+    bell_base: Vector,
+    bell_dir: Vector,
+    bell_len: float,
+    r_throat: float,
+    r_rim: float,
+    throat_mat: bpy.types.Material,
+    ripple_mat: bpy.types.Material,
+    n_ripples: int = 3,
+) -> dict[str, Any]:
+    """Build recessed internal bell throat glow core + inner wall wash + 3 delicate breath ripple rings."""
+    axis = bell_dir.normalized()
+    ref = Vector((1.0, 0.0, 0.0)) if abs(axis.x) < 0.9 else Vector((0.0, 1.0, 0.0))
+    u_vec = axis.cross(ref).normalized()
+    v_vec = axis.cross(u_vec).normalized()
+
+    # 1) Recessed tapered/ovoid acoustic glow core deep inside the bell throat (t = 0.05 .. 0.36)
+    bm_core = bmesh.new()
+    core_rings: list[list[bmesh.types.BMVert]] = []
+    core_u: list[float] = []
+    n_c_len = 10
+    n_c_seg = 20
+    for i in range(n_c_len + 1):
+        s = i / float(n_c_len)
+        t = 0.05 + 0.31 * s
+        env = math.sin(math.pi * s) ** 0.78
+        r_here = max(0.0010, _bell_flare_radius(t, r_throat, r_rim) * 0.46 * env)
+        c = bell_base + axis * (t * bell_len)
+        ring = []
+        for k in range(n_c_seg):
+            ang = 2.0 * math.pi * k / n_c_seg
+            ring.append(bm_core.verts.new(c + (u_vec * math.cos(ang) + v_vec * math.sin(ang)) * r_here))
+        core_rings.append(ring)
+        core_u.append(1.0 - 0.55 * s)
+    _loft_rings(bm_core, core_rings, cap_start=True, cap_end=True, mat_idx=0)
+    _assign_uv_grad(bm_core, core_u, core_rings)
+    bmesh.ops.recalc_face_normals(bm_core, faces=bm_core.faces)
+    throat_core = _make_mesh_obj(col, f"{prefix}BellThroatGlowCore", bm_core, [throat_mat], smooth=True)
+    throat_core.parent = parent
+    throat_core.color = (1.0, 0.7, 0.3, 0.0)
+
+    # 2) Seamless UV-faded inner bell wall acoustic wash deep inside the flare (t = 0.06 .. 0.76)
+    bm_mist = bmesh.new()
+    mist_rings: list[list[bmesh.types.BMVert]] = []
+    mist_u: list[float] = []
+    for i in range(12):
+        s = i / 11.0
+        t = 0.06 + 0.70 * s
+        r_wall = max(0.004, _bell_flare_radius(t, r_throat, r_rim) - 0.0038)
+        c = bell_base + axis * (t * bell_len)
+        ring = []
+        for k in range(28):
+            ang = 2.0 * math.pi * k / 28
+            ring.append(bm_mist.verts.new(c + (u_vec * math.cos(ang) + v_vec * math.sin(ang)) * r_wall))
+        mist_rings.append(ring)
+        mist_u.append((1.0 - s) ** 1.8)
+    _loft_rings(bm_mist, mist_rings, cap_start=False, cap_end=False, mat_idx=0)
+    _assign_uv_grad(bm_mist, mist_u, mist_rings)
+    bmesh.ops.recalc_face_normals(bm_mist, faces=bm_mist.faces)
+    throat_mist = _make_mesh_obj(col, f"{prefix}BellThroatInnerWash", bm_mist, [throat_mat], smooth=True)
+    throat_mist.parent = parent
+    throat_mist.color = (1.0, 0.7, 0.3, 0.0)
+
+    # 3) Delicate ultra-thin (~1.6mm tube radius) propagating breath ripple pool anchored inside bell mouth
+    mouth_pos = bell_base + axis * (bell_len * 0.84)
+    rot_quat = axis.to_track_quat("Z", "Y")
+    ripple_origin = _new_empty(
+        col,
+        f"{prefix}BreathRippleOrigin",
+        location=tuple(mouth_pos),
+        rotation_euler=tuple(rot_quat.to_euler()),
+        parent=parent,
+    )
+
+    ripples: list[bpy.types.Object] = []
+    ring_rad = r_rim * 0.80
+    tube_rad = 0.0016  # 1.6 mm ultra-thin acoustic ripple filament
+    n_seg_r = 40
+    for r_i in range(n_ripples):
+        bm_r = bmesh.new()
+        pts_r = [
+            Vector((ring_rad * math.cos(2.0 * math.pi * k / n_seg_r), ring_rad * math.sin(2.0 * math.pi * k / n_seg_r), 0.0))
+            for k in range(n_seg_r)
+        ]
+        _add_tube_along_points(bm_r, pts_r, [tube_rad] * n_seg_r, n_sides=12, mat_idx=0, closed=True)
+        bmesh.ops.recalc_face_normals(bm_r, faces=bm_r.faces)
+        r_obj = _make_mesh_obj(col, f"{prefix}BreathRipple_{r_i}", bm_r, [ripple_mat], smooth=True)
+        r_obj.parent = ripple_origin
+        r_obj.location = (0.0, 0.0, 0.0)
+        r_obj.scale = (0.0, 0.0, 0.0)
+        r_obj.color = (1.0, 1.0, 1.0, 0.0)
+        ripples.append(r_obj)
+
+    return {
+        "throat_core": throat_core,
+        "throat_mist": throat_mist,
+        "ripples": ripples,
+    }
+
+
 # ---------------------------------------------------------------------------
 # 1) Left Instrument: 53-Key Clarinet
 # ---------------------------------------------------------------------------
@@ -216,84 +415,110 @@ def _build_floor_stand_base(
 def _build_clarinet_assembly(
     col: bpy.types.Collection,
     mats: dict[str, bpy.types.Material],
+    throat_mat: bpy.types.Material,
+    ripple_mat: bpy.types.Material,
 ) -> dict[str, Any]:
-    """Build 53-Key Clarinet on a grounded stand + 16 articulated SilverMetal key cups + bell aura."""
+    """Build 53-Key Clarinet tilted ~16 deg on offset rear stand so bell clears post + crisp silver keywork."""
     root = _new_empty(
         col,
         "ClarinetStandRoot",
-        location=(-0.58, -0.05, PEDESTAL_Z),
-        rotation_euler=(0.0, 0.0, math.radians(16.0)),
+        location=(-0.56, -0.04, PEDESTAL_Z),
+        rotation_euler=(0.0, 0.0, math.radians(18.0)),
     )
 
-    # Sleek ebony & brass floor stand (grounded at z_local=0 -> world z=0.09)
+    # Side-offset rear stand post (x=-0.115, y=+0.045) so open dark air frames the bell & ripples from all front angles
     bm_st = bmesh.new()
     _build_floor_stand_base(bm_st, radius=0.145)
-    # Angled central post + twin U-yokes supporting clarinet tilted 26 deg forward-left so bell opens into clean air
-    _add_cylinder_between(bm_st, Vector((0.0, 0.0, 0.034)), Vector((0.0, 0.04, 0.56)), 0.011, 0.0085, n_sides=14, mat_idx=1)
-    # Lower cradle arm (around z=0.28)
     _add_tube_along_points(
         bm_st,
-        [Vector((-0.038, -0.04, 0.27)), Vector((0.0, 0.02, 0.26)), Vector((0.038, -0.04, 0.27))],
-        [0.0065, 0.0075, 0.0065],
+        [
+            Vector((-0.072, 0.020, 0.024)),
+            Vector((-0.112, 0.036, 0.140)),
+            Vector((-0.115, 0.045, 0.413)),
+            Vector((-0.115, 0.055, 0.683)),
+        ],
+        [0.0115, 0.010, 0.009, 0.0085],
+        n_sides=14,
+        mat_idx=1,
+    )
+
+    # Lower offset cradle reaching sideways & forward to support clarinet just above bell collar (z_cl=0.17)
+    _add_tube_along_points(
+        bm_st,
+        [
+            Vector((-0.115, 0.045, 0.413)),
+            Vector((-0.045, 0.005, 0.413)),
+            Vector((0.0, -0.015, 0.413)),
+            Vector((0.026, -0.034, 0.426)),
+        ],
+        [0.0078, 0.0072, 0.0070, 0.0060],
         n_sides=10,
         mat_idx=1,
     )
-    # Upper cradle arm (around z=0.56)
+    _add_cylinder_between(bm_st, Vector((0.0, -0.015, 0.413)), Vector((-0.026, -0.034, 0.426)), 0.0070, 0.0060, n_sides=10, mat_idx=1)
+
+    # Upper offset cradle supporting upper joint (z_cl=0.45)
     _add_tube_along_points(
         bm_st,
-        [Vector((-0.028, -0.01, 0.57)), Vector((0.0, 0.04, 0.56)), Vector((0.028, -0.01, 0.57))],
-        [0.006, 0.007, 0.006],
+        [
+            Vector((-0.115, 0.055, 0.683)),
+            Vector((-0.045, 0.060, 0.683)),
+            Vector((0.0, 0.062, 0.683)),
+            Vector((0.024, 0.038, 0.695)),
+        ],
+        [0.0074, 0.0070, 0.0068, 0.0058],
         n_sides=10,
         mat_idx=1,
     )
+    _add_cylinder_between(bm_st, Vector((0.0, 0.062, 0.683)), Vector((-0.024, 0.038, 0.695)), 0.0068, 0.0058, n_sides=10, mat_idx=1)
     st_obj = _make_mesh_obj(col, "ClarinetFloorStand", bm_st, [mats["GlossEbony"], mats["BrushedGold"]], smooth=True)
     _add_bevel(st_obj, width=0.0015, segments=2)
     st_obj.parent = root
 
-    # Clarinet body frame tilted cleanly forward (-Y) by 20 deg so keys & bell face camera
+    # Tilted -16 deg around X so bell hangs forward (-Y) completely clear of rear post & keys face elevated camera
     body_pivot = _new_empty(
         col,
         "ClarinetBodyPivot",
-        location=(0.0, -0.01, 0.22),
-        rotation_euler=(math.radians(-20.0), 0.0, 0.0),
+        location=(0.0, -0.062, 0.25),
+        rotation_euler=(math.radians(-16.0), 0.0, 0.0),
         parent=root,
     )
 
-    # Bore runs along local Z from z=0.04 (bell mouth) to z=0.72 (mouthpiece tip)
     bm_cl = bmesh.new()
-    # Flared Grenadilla Bell (z=0.04 .. 0.16) opening downward-forward into clean air above pedestal
+    bell_base = Vector((0.0, 0.0, 0.16))
+    bell_dir = Vector((0.0, 0.0, -1.0))
+    bell_len = 0.12
     _add_flared_bell(
         bm_cl,
-        center_base=Vector((0.0, 0.0, 0.16)),
-        axis_dir=Vector((0.0, 0.0, -1.0)),
-        length=0.12,
+        center_base=bell_base,
+        axis_dir=bell_dir,
+        length=bell_len,
         r_throat=0.0185,
-        r_rim=0.046,
+        r_rim=0.047,
         n_len=14,
         n_sides=28,
         mat_idx=0,
         wall_thick=0.003,
     )
-    # PolishedBrass bell trim ring
-    _add_cylinder_between(bm_cl, Vector((0.0, 0.0, 0.040)), Vector((0.0, 0.0, 0.050)), 0.0472, 0.0445, n_sides=28, mat_idx=1)
+    # PolishedBrass hollow rolled bell trim ring (keeps bell mouth completely open!)
+    _add_hollow_rim_bead(bm_cl, Vector((0.0, 0.0, 0.043)), Vector((0.0, 0.0, -1.0)), radius=0.0468, tube_r=0.0028, n_seg=28, mat_idx=1)
 
-    # Lower joint, upper joint, barrel (Grenadilla = slot 0) + Silver tenon rings (slot 2)
     bore_sections = [
         (0.16, 0.36, 0.0185, 0.0172, 0),
-        (0.36, 0.368, 0.0188, 0.0188, 2),  # middle silver tenon ring
-        (0.368, 0.555, 0.0172, 0.0162, 0),
-        (0.555, 0.563, 0.0180, 0.0180, 2),  # barrel ring bottom
-        (0.563, 0.625, 0.0188, 0.0178, 0),  # barrel
-        (0.625, 0.632, 0.0182, 0.0182, 2),  # barrel ring top
+        (0.36, 0.369, 0.0192, 0.0192, 2),
+        (0.369, 0.555, 0.0172, 0.0162, 0),
+        (0.555, 0.564, 0.0184, 0.0184, 2),
+        (0.564, 0.625, 0.0188, 0.0178, 0),
+        (0.625, 0.633, 0.0186, 0.0186, 2),
     ]
     for z0, z1, r0, r1, midx in bore_sections:
         _add_cylinder_between(bm_cl, Vector((0.0, 0.0, z0)), Vector((0.0, 0.0, z1)), r0, r1, n_sides=24, mat_idx=midx)
 
-    # Mouthpiece beak tapering toward tip (z=0.632 .. 0.715)
+    # Mouthpiece beak
     mp_rings: list[list[bmesh.types.BMVert]] = []
     for k in range(7):
         u = k / 6.0
-        z = 0.632 + u * 0.083
+        z = 0.633 + u * 0.083
         rx = 0.0155 * (1.0 - 0.15 * u)
         ry = 0.0155 * (1.0 - 0.74 * (u ** 1.35))
         ring = []
@@ -304,20 +529,30 @@ def _build_clarinet_assembly(
     _loft_rings(bm_cl, mp_rings, cap_start=True, cap_end=True, mat_idx=3)
 
     # IvoryKey Reed + PolishedBrass Ligature
-    _add_cylinder_between(bm_cl, Vector((0.0, -0.014, 0.655)), Vector((0.0, -0.006, 0.712)), 0.0085, 0.007, n_sides=8, mat_idx=4)
-    _add_cylinder_between(bm_cl, Vector((0.0, 0.0, 0.640)), Vector((0.0, 0.0, 0.665)), 0.0168, 0.0158, n_sides=20, mat_idx=1)
+    _add_cylinder_between(bm_cl, Vector((0.0, -0.014, 0.656)), Vector((0.0, -0.006, 0.713)), 0.0085, 0.007, n_sides=8, mat_idx=4)
+    _add_cylinder_between(bm_cl, Vector((0.0, 0.0, 0.641)), Vector((0.0, 0.0, 0.666)), 0.0170, 0.0160, n_sides=20, mat_idx=1)
 
-    # Long SilverMetal vertical keywork side-rods framing the bore
-    for side_x, z_lo, z_hi in ((-0.022, 0.19, 0.54), (0.022, 0.21, 0.53), (-0.015, 0.37, 0.55)):
+    # Crisp SilverMetal side linkage rods + bridge posts framing the keywork silhouette
+    for side_x, z_lo, z_hi in ((-0.0235, 0.18, 0.55), (0.0235, 0.19, 0.54), (-0.0165, 0.365, 0.55), (0.0165, 0.21, 0.36)):
         _add_cylinder_between(
             bm_cl,
-            Vector((side_x, -0.014, z_lo)),
-            Vector((side_x, -0.014, z_hi)),
-            0.0022,
-            0.0022,
-            n_sides=8,
+            Vector((side_x, -0.0145, z_lo)),
+            Vector((side_x, -0.0145, z_hi)),
+            0.0026,
+            0.0026,
+            n_sides=10,
             mat_idx=2,
         )
+        for zp in (z_lo + 0.01, 0.5 * (z_lo + z_hi), z_hi - 0.01):
+            _add_cylinder_between(
+                bm_cl,
+                Vector((side_x * 0.62, -0.008, zp)),
+                Vector((side_x, -0.0145, zp)),
+                0.0020,
+                0.0020,
+                n_sides=8,
+                mat_idx=2,
+            )
 
     bmesh.ops.recalc_face_normals(bm_cl, faces=bm_cl.faces)
     cl_obj = _make_mesh_obj(
@@ -329,28 +564,27 @@ def _build_clarinet_assembly(
     )
     cl_obj.parent = body_pivot
 
-    # 16 Articulated SilverMetal Key Cups + Luminous tone-hole jewel rings along the front (-Y) face
+    # 16 Articulated SilverMetal Key Cups + inner tone-hole glow jewels
     key_cups: list[dict[str, Any]] = []
     n_keys = 16
     for k_i in range(n_keys):
         u = k_i / float(n_keys - 1)
-        zk = 0.535 - u * 0.345
-        # Alternate slightly left/right for rich 53-key microtonal cluster silhouette
-        ang_offset = 0.24 * math.sin(k_i * 1.45)
+        zk = 0.538 - u * 0.348
+        ang_offset = 0.26 * math.sin(k_i * 1.45)
         r_bore = 0.0170 + 0.0014 * u
         hinge_side = -1.0 if (k_i % 2 == 0) else 1.0
-        hinge_x = hinge_side * 0.021
-        cup_x = math.sin(ang_offset) * (r_bore + 0.003)
-        cup_y = -math.cos(ang_offset) * (r_bore + 0.003)
+        hinge_x = hinge_side * 0.0235
+        cup_x = math.sin(ang_offset) * (r_bore + 0.0035)
+        cup_y = -math.cos(ang_offset) * (r_bore + 0.0035)
 
-        # Tone-hole luminous glow ring flush on the Grenadilla bore
+        # Tone-hole jewel flush on bore
         bm_th = bmesh.new()
         _add_cylinder_between(
             bm_th,
-            Vector((cup_x, cup_y + 0.003, zk)),
-            Vector((cup_x, cup_y - 0.001, zk)),
-            0.0072,
-            0.0068,
+            Vector((cup_x, cup_y + 0.0035, zk)),
+            Vector((cup_x, cup_y - 0.0012, zk)),
+            0.0074,
+            0.0070,
             n_sides=14,
             mat_idx=0,
         )
@@ -358,33 +592,31 @@ def _build_clarinet_assembly(
         th_obj.parent = body_pivot
         th_obj.color = (*common.vivid_53edo_color(k_i * 3), 0.02)
 
-        # Articulated key cup pivoted at its hinge post (hinge_x, cup_y - 0.003, zk)
+        # Crisp articulated key cup + lever arm
         cup_pivot = _new_empty(
             col,
             f"ClarinetKeyPivot_{k_i:02d}",
-            location=(hinge_x, cup_y - 0.003, zk),
+            location=(hinge_x, cup_y - 0.0035, zk),
             parent=body_pivot,
         )
         bm_kc = bmesh.new()
         rel_cx = cup_x - hinge_x
-        # Lever arm from hinge to cup
         _add_cylinder_between(
             bm_kc,
             Vector((0.0, 0.0, 0.0)),
             Vector((rel_cx, 0.0, 0.0)),
-            0.0018,
-            0.0018,
+            0.0022,
+            0.0022,
             n_sides=8,
             mat_idx=0,
         )
-        # Beveled SilverMetal key cup over the tone hole
         _add_cylinder_between(
             bm_kc,
-            Vector((rel_cx, 0.002, 0.0)),
-            Vector((rel_cx, -0.0035, 0.0)),
-            0.0082,
-            0.0068,
-            n_sides=16,
+            Vector((rel_cx, 0.0022, 0.0)),
+            Vector((rel_cx, -0.0042, 0.0)),
+            0.0092,
+            0.0076,
+            n_sides=18,
             mat_idx=0,
         )
         kc_obj = _make_mesh_obj(col, f"ClarinetKeyCup_{k_i:02d}", bm_kc, [mats["SilverMetal"]], smooth=True)
@@ -396,46 +628,23 @@ def _build_clarinet_assembly(
             "tone_hole": th_obj,
         })
 
-    # Luminous Breath / Acoustic Aura Rings emerging softly from Clarinet Bell (hidden at scale 0 when idle)
-    aura_objs: list[bpy.types.Object] = []
-    # 1) Soft Inner Bell-Throat Glow Ring
-    bm_br = bmesh.new()
-    _add_flared_bell(
-        bm_br,
-        center_base=Vector((0.0, 0.0, 0.072)),
-        axis_dir=Vector((0.0, 0.0, -1.0)),
-        length=0.026,
-        r_throat=0.026,
-        r_rim=0.041,
-        n_len=6,
-        n_sides=28,
-        mat_idx=0,
-        wall_thick=0.0018,
+    bell_fx = _add_bell_acoustic_fx(
+        col,
+        "Clarinet",
+        body_pivot,
+        bell_base=bell_base,
+        bell_dir=bell_dir,
+        bell_len=bell_len,
+        r_throat=0.0185,
+        r_rim=0.047,
+        throat_mat=throat_mat,
+        ripple_mat=ripple_mat,
+        n_ripples=3,
     )
-    bell_ring = _make_mesh_obj(col, "ClarinetBellAuraRing", bm_br, [mats["LuminousElement"]], smooth=True)
-    bell_ring.parent = body_pivot
-    bell_ring.color = (0.2, 0.8, 0.5, 0.0)
-    bell_ring.scale = (0.0, 0.0, 0.0)
-    aura_objs.append(bell_ring)
-
-    # 2) Twin Delicate Acoustic Breath Wave Halos floating cleanly below the bell mouth
-    for ring_idx, (z_ring, r_ring, tube_r) in enumerate(((0.015, 0.056, 0.0032), (-0.022, 0.076, 0.0026))):
-        bm_halo = bmesh.new()
-        n_seg_h = 32
-        pts_h = [
-            Vector((r_ring * math.cos(2.0 * math.pi * k / n_seg_h), r_ring * math.sin(2.0 * math.pi * k / n_seg_h), z_ring))
-            for k in range(n_seg_h + 1)
-        ]
-        _add_tube_along_points(bm_halo, pts_h, [tube_r] * len(pts_h), n_sides=8, cap_start=False, cap_end=False, mat_idx=0)
-        halo_obj = _make_mesh_obj(col, f"ClarinetBreathHalo_{ring_idx}", bm_halo, [mats["LuminousElement"]], smooth=True)
-        halo_obj.parent = body_pivot
-        halo_obj.color = (0.2, 0.8, 0.5, 0.0)
-        halo_obj.scale = (0.0, 0.0, 0.0)
-        aura_objs.append(halo_obj)
 
     return {
         "key_cups": key_cups,
-        "aura_objs": aura_objs,
+        **bell_fx,
     }
 
 
@@ -446,15 +655,15 @@ def _build_clarinet_assembly(
 def _build_french_horn_assembly(
     col: bpy.types.Collection,
     mats: dict[str, bpy.types.Material],
+    throat_mat: bpy.types.Material,
+    ripple_mat: bpy.types.Material,
 ) -> dict[str, Any]:
-    """Build 53-Valve French Horn on grounded ebony/brass cradle with 4 rotary paddles & bell flare."""
-    root = _new_empty(col, "FrenchHornStandRoot", location=(0.0, 0.14, PEDESTAL_Z))
+    """Build 53-Valve French Horn on grounded ebony/brass cradle with crisp rotary valves & bell FX."""
+    root = _new_empty(col, "FrenchHornStandRoot", location=(-0.02, 0.16, PEDESTAL_Z))
 
-    # Grounded ebony & brass floor cradle stand (z_local=0 -> world z=0.09)
     bm_st = bmesh.new()
     _build_floor_stand_base(bm_st, radius=0.165)
     _add_cylinder_between(bm_st, Vector((0.0, 0.0, 0.034)), Vector((0.0, 0.02, 0.42)), 0.013, 0.010, n_sides=16, mat_idx=1)
-    # Cradle yoke hugging bottom of main brass coil around z=0.44
     _add_tube_along_points(
         bm_st,
         [
@@ -472,66 +681,72 @@ def _build_french_horn_assembly(
     _add_bevel(st_obj, width=0.0015, segments=2)
     st_obj.parent = root
 
-    # Horn body pivot centered at z_local=0.67, rotated slightly so flared bell faces forward-right cleanly
+    horn_base_rot = (math.radians(-6.0), 0.0, math.radians(-14.0))
     horn_pivot = _new_empty(
         col,
         "FrenchHornBodyPivot",
         location=(0.0, 0.0, 0.67),
-        rotation_euler=(math.radians(-8.0), 0.0, math.radians(-18.0)),
+        rotation_euler=horn_base_rot,
         parent=root,
     )
 
     bm_hr = bmesh.new()
-    # Main coiled horn loop in X-Z plane (wrapping ~1.35 turns from leadpipe into sweeping flared bell)
-    loop_r = 0.205
-    n_coil = 56
+    loop_r = 0.200
+    n_coil = 58
     coil_pts: list[Vector] = []
     coil_rads: list[float] = []
+    # Sweep ~1.42 turns counter-clockwise from upper-left (135 deg) around to bottom-right (285 deg = 645 deg)
     for i in range(n_coil):
         u = i / float(n_coil - 1)
-        ang = math.radians(110.0) + u * math.radians(410.0)
-        # Spiral slightly outward into the bell section
+        ang = math.radians(135.0) + u * math.radians(510.0)
         rad_here = loop_r * (0.94 + 0.14 * (u ** 2))
-        y_off = -0.022 + 0.055 * u
+        y_off = -0.018 + 0.042 * u
         x = rad_here * math.cos(ang)
         z = rad_here * math.sin(ang)
         coil_pts.append(Vector((x, y_off, z)))
-        # Conical expansion from 6.5mm leadpipe to 36mm bell throat
-        coil_rads.append(0.0068 + 0.029 * (u ** 2.2))
-    _add_tube_along_points(bm_hr, coil_pts, coil_rads, n_sides=18, mat_idx=0)
+        coil_rads.append(0.0068 + 0.027 * (u ** 2.2))
 
-    # Flared Bell sweeping off the final tangent of the coil
-    bell_base = coil_pts[-1]
-    bell_dir = (coil_pts[-1] - coil_pts[-2]).normalized() + Vector((0.28, -0.45, -0.15))
-    bell_dir.normalize()
+    # Smooth S-bend tail exiting bottom-right outward & forward toward audience (+X, -Y, -Z)
+    tail_start = coil_pts[-1]
+    bell_neck = [
+        tail_start + Vector((0.055, -0.015, -0.005)),
+        tail_start + Vector((0.110, -0.048, -0.028)),
+        tail_start + Vector((0.155, -0.088, -0.055)),
+    ]
+    full_pts = coil_pts + bell_neck
+    full_rads = coil_rads + [0.035, 0.0365, 0.038]
+    _add_tube_along_points(bm_hr, full_pts, full_rads, n_sides=18, mat_idx=0)
+
+    bell_base = bell_neck[-1]
+    bell_dir = Vector((0.52, -0.74, -0.42)).normalized()
+    bell_len = 0.21
     _add_flared_bell(
         bm_hr,
         center_base=bell_base - bell_dir * 0.01,
         axis_dir=bell_dir,
-        length=0.22,
-        r_throat=0.036,
-        r_rim=0.162,
+        length=bell_len,
+        r_throat=0.038,
+        r_rim=0.154,
         n_len=16,
         n_sides=34,
         mat_idx=0,
         wall_thick=0.0024,
     )
 
-    # Inner tuning slide crooks & bracing struts soldered cleanly to outer coil and valve cluster
+    # Inner tuning slide crooks & bracing struts
     for k in range(3):
-        ang0 = math.radians(-25.0 + k * 75.0)
+        ang0 = math.radians(-20.0 + k * 75.0)
         ang1 = ang0 + math.radians(52.0)
         crook_pts = []
         crook_rads = []
         for s in range(14):
             t = s / 13.0
             a = ang0 + t * (ang1 - ang0)
-            rc = 0.140 + 0.015 * math.sin(math.pi * t)
+            rc = 0.136 + 0.015 * math.sin(math.pi * t)
             crook_pts.append(Vector((rc * math.cos(a), 0.012 * (k - 1), rc * math.sin(a))))
             crook_rads.append(0.0070)
         _add_tube_along_points(bm_hr, crook_pts, crook_rads, n_sides=12, mat_idx=0)
         _add_cylinder_between(bm_hr, crook_pts[2], crook_pts[3], 0.0086, 0.0086, n_sides=12, mat_idx=1)
-        # Connect both ends of each crook cleanly outward to the main horn ring + brace inward
         for end_pt in (crook_pts[0], crook_pts[-1]):
             ang_e = math.atan2(end_pt.z, end_pt.x)
             outer_pt = Vector((loop_r * 0.98 * math.cos(ang_e), end_pt.y * 0.4, loop_r * 0.98 * math.sin(ang_e)))
@@ -546,19 +761,17 @@ def _build_french_horn_assembly(
     _add_tube_along_points(bm_hr, lp_pts, [0.0068, 0.0058, 0.0050], n_sides=12, mat_idx=0)
     _add_cylinder_between(bm_hr, lp_pts[-1], lp_pts[-1] + Vector((-0.025, -0.022, -0.015)), 0.0052, 0.0105, n_sides=14, mat_idx=1)
 
-    # 4 Rotary Valve Casings arranged cleanly across the center-left cluster + manifold tubes
+    # 4 Rotary Valve Casings + manifold tubes
     valve_centers = [
-        Vector((-0.075, -0.020, 0.035)),
-        Vector((-0.042, -0.020, 0.012)),
-        Vector((-0.008, -0.020, -0.011)),
-        Vector((0.026, -0.020, -0.034)),
+        Vector((-0.078, -0.022, 0.038)),
+        Vector((-0.043, -0.022, 0.013)),
+        Vector((-0.008, -0.022, -0.012)),
+        Vector((0.027, -0.022, -0.037)),
     ]
-    # Connect valve cluster manifold between casings and out to leadpipe & main loop
     _add_cylinder_between(bm_hr, lp_pts[0], valve_centers[0], 0.0066, 0.0066, n_sides=10, mat_idx=0)
-    _add_cylinder_between(bm_hr, valve_centers[0], valve_centers[-1], 0.0075, 0.0075, n_sides=12, mat_idx=0)
-    _add_cylinder_between(bm_hr, valve_centers[-1], Vector((0.145, 0.0, -0.125)), 0.0068, 0.0068, n_sides=10, mat_idx=0)
+    _add_cylinder_between(bm_hr, valve_centers[0], valve_centers[-1], 0.0078, 0.0078, n_sides=12, mat_idx=0)
+    _add_cylinder_between(bm_hr, valve_centers[-1], Vector((0.140, 0.0, -0.120)), 0.0068, 0.0068, n_sides=10, mat_idx=0)
     for vc in valve_centers:
-        # Radial brass valve tubing loop extending behind each casing
         _add_tube_along_points(
             bm_hr,
             [
@@ -575,17 +788,17 @@ def _build_french_horn_assembly(
             bm_hr,
             vc + Vector((0.0, 0.018, 0.0)),
             vc + Vector((0.0, -0.018, 0.0)),
-            0.0155,
-            0.0155,
+            0.0165,
+            0.0165,
             n_sides=18,
             mat_idx=2,
         )
         _add_cylinder_between(
             bm_hr,
             vc + Vector((0.0, -0.018, 0.0)),
-            vc + Vector((0.0, -0.024, 0.0)),
-            0.012,
-            0.009,
+            vc + Vector((0.0, -0.025, 0.0)),
+            0.0125,
+            0.0095,
             n_sides=16,
             mat_idx=1,
         )
@@ -600,170 +813,194 @@ def _build_french_horn_assembly(
     )
     hr_obj.parent = horn_pivot
 
-    # 4 Articulated Rotary Valve Paddles (depress on french_horn notes)
+    # 4 Articulated Rotary Valve Paddles + visible twisting linkage rotor caps
     paddles: list[bpy.types.Object] = []
+    rotors: list[bpy.types.Object] = []
     for v_i, vc in enumerate(valve_centers):
         piv = _new_empty(
             col,
             f"HornValvePaddlePivot_{v_i}",
-            location=(vc.x - 0.012, vc.y - 0.026, vc.z + 0.028),
+            location=(vc.x - 0.014, vc.y - 0.028, vc.z + 0.032),
             parent=horn_pivot,
         )
         bm_pd = bmesh.new()
-        # Lever arm + ergonomic curved finger spatula
-        _add_cylinder_between(bm_pd, Vector((0.0, 0.0, 0.0)), Vector((0.010, -0.018, -0.024)), 0.0022, 0.0022, n_sides=8, mat_idx=0)
+        _add_cylinder_between(bm_pd, Vector((0.0, 0.0, 0.0)), Vector((0.012, -0.022, -0.028)), 0.0026, 0.0026, n_sides=8, mat_idx=0)
         _add_cylinder_between(
             bm_pd,
-            Vector((0.006, -0.020, -0.026)),
-            Vector((0.018, -0.022, -0.028)),
-            0.0075,
-            0.0068,
-            n_sides=14,
+            Vector((0.006, -0.024, -0.030)),
+            Vector((0.022, -0.027, -0.033)),
+            0.0092,
+            0.0082,
+            n_sides=16,
             mat_idx=0,
         )
         pd_obj = _make_mesh_obj(col, f"HornValvePaddle_{v_i}", bm_pd, [mats["SilverMetal"]], smooth=True)
         pd_obj.parent = piv
         paddles.append(piv)
 
-    # Warm Luminous Bell Flare centered at bell mouth origin so scaling is purely radial
-    rim_c_h = bell_base + bell_dir * 0.195
-    horn_flare = _new_empty(col, "FrenchHornBellFlarePivot", location=tuple(rim_c_h), parent=horn_pivot)
-    bm_bf = bmesh.new()
-    ref_h = Vector((1.0, 0.0, 0.0)) if abs(bell_dir.x) < 0.9 else Vector((0.0, 1.0, 0.0))
-    u_h = bell_dir.cross(ref_h).normalized()
-    v_h = bell_dir.cross(u_h).normalized()
-    for d_off, r_ring, t_rad in ((-0.005, 0.128, 0.0055), (0.028, 0.148, 0.0036)):
-        c_ring = bell_dir * d_off
-        pts_ring = [
-            c_ring + (u_h * math.cos(2.0 * math.pi * k / 32) + v_h * math.sin(2.0 * math.pi * k / 32)) * r_ring
-            for k in range(33)
-        ]
-        _add_tube_along_points(bm_bf, pts_ring, [t_rad] * len(pts_ring), n_sides=10, cap_start=False, cap_end=False, mat_idx=0)
-    horn_flare_mesh = _make_mesh_obj(col, "FrenchHornBellFlare", bm_bf, [mats["LuminousElement"]], smooth=True)
-    horn_flare_mesh.parent = horn_flare
-    horn_flare_mesh.color = (0.96, 0.62, 0.14, 0.0)
-    horn_flare_mesh.scale = (0.0, 0.0, 0.0)
+        # Rotary stop-arm linkage rotating on valve casing face
+        rot_piv = _new_empty(
+            col,
+            f"HornValveRotorPivot_{v_i}",
+            location=(vc.x, vc.y - 0.027, vc.z),
+            parent=horn_pivot,
+        )
+        bm_rt = bmesh.new()
+        _add_cylinder_between(bm_rt, Vector((0.0, 0.0, 0.0)), Vector((0.011, -0.003, 0.011)), 0.0024, 0.0024, n_sides=8, mat_idx=0)
+        _add_cylinder_between(bm_rt, Vector((0.0, 0.002, 0.0)), Vector((0.0, -0.004, 0.0)), 0.0065, 0.0060, n_sides=12, mat_idx=0)
+        rt_obj = _make_mesh_obj(col, f"HornValveRotor_{v_i}", bm_rt, [mats["BrushedGold"]], smooth=True)
+        rt_obj.parent = rot_piv
+        rotors.append(rot_piv)
+
+    bell_fx = _add_bell_acoustic_fx(
+        col,
+        "FrenchHorn",
+        horn_pivot,
+        bell_base=bell_base,
+        bell_dir=bell_dir,
+        bell_len=bell_len,
+        r_throat=0.038,
+        r_rim=0.154,
+        throat_mat=throat_mat,
+        ripple_mat=ripple_mat,
+        n_ripples=3,
+    )
 
     return {
+        "horn_pivot": horn_pivot,
+        "horn_base_rot": horn_base_rot,
         "paddles": paddles,
-        "bell_flare": horn_flare_mesh,
+        "rotors": rotors,
+        **bell_fx,
     }
 
 
 # ---------------------------------------------------------------------------
-# 3) Right Instrument: 53-Position Slide Trombone
+# 3) Right Instrument: 53-Position Slide Trombone (42 deg Orchestral Diagonal)
 # ---------------------------------------------------------------------------
 
 def _build_trombone_assembly(
     col: bpy.types.Collection,
     mats: dict[str, bpy.types.Material],
+    throat_mat: bpy.types.Material,
+    ripple_mat: bpy.types.Material,
 ) -> dict[str, Any]:
-    """Build 53-Position Slide Trombone on floor stand with telescoping outer U-slide & bell glow."""
+    """Build 53-Position Slide Trombone at a graceful 42 deg orchestral diagonal on a twin-post cradle."""
     root = _new_empty(
         col,
         "TromboneStandRoot",
-        location=(0.58, -0.04, PEDESTAL_Z),
-        rotation_euler=(0.0, 0.0, math.radians(-20.0)),
+        location=(0.53, -0.05, PEDESTAL_Z),
+        rotation_euler=(0.0, 0.0, math.radians(-22.0)),
     )
 
-    # Grounded ebony & brass floor stand (z_local=0 -> world z=0.09)
+    # Sleek twin-post low brass cradle grounded at z_local=0 (world z=0.09)
     bm_st = bmesh.new()
     _build_floor_stand_base(bm_st, radius=0.155)
-    _add_cylinder_between(bm_st, Vector((0.0, 0.0, 0.034)), Vector((0.0, 0.0, 0.63)), 0.0115, 0.0085, n_sides=16, mat_idx=1)
-    # Conical padded bell-support cone at top of stand (z=0.62..0.70) + lower brace cradle (z=0.45)
-    _add_cylinder_between(bm_st, Vector((0.0, 0.0, 0.62)), Vector((0.0, -0.02, 0.70)), 0.018, 0.034, n_sides=18, mat_idx=0)
+    # Rear brace post cradling lower bell gooseneck (x=-0.12, z=0.45)
+    _add_cylinder_between(bm_st, Vector((-0.04, 0.0, 0.032)), Vector((-0.12, 0.015, 0.45)), 0.010, 0.008, n_sides=14, mat_idx=1)
+    # Front main post cradling slide receiver saddle (x=+0.02, z=0.56)
+    _add_cylinder_between(bm_st, Vector((0.02, 0.0, 0.032)), Vector((0.02, 0.0, 0.56)), 0.0115, 0.0085, n_sides=16, mat_idx=1)
+    # Structural diagonal cross-strut linking twin posts
+    _add_cylinder_between(bm_st, Vector((-0.075, 0.006, 0.22)), Vector((0.02, 0.0, 0.34)), 0.0065, 0.0065, n_sides=10, mat_idx=1)
+    # Rear U-yoke + front saddle yoke (GlossEbony pads + BrushedGold brackets)
     _add_tube_along_points(
         bm_st,
-        [Vector((-0.04, -0.05, 0.47)), Vector((0.0, 0.0, 0.45)), Vector((0.04, -0.05, 0.47))],
-        [0.006, 0.007, 0.006],
+        [Vector((-0.12, -0.025, 0.475)), Vector((-0.12, 0.015, 0.45)), Vector((-0.12, 0.048, 0.475))],
+        [0.006, 0.0075, 0.006],
         n_sides=10,
-        mat_idx=1,
+        mat_idx=0,
+    )
+    _add_tube_along_points(
+        bm_st,
+        [Vector((0.02, -0.032, 0.585)), Vector((0.02, 0.0, 0.558)), Vector((0.02, 0.032, 0.585))],
+        [0.0065, 0.008, 0.0065],
+        n_sides=10,
+        mat_idx=0,
     )
     st_obj = _make_mesh_obj(col, "TromboneFloorStand", bm_st, [mats["GlossEbony"], mats["BrushedGold"]], smooth=True)
     _add_bevel(st_obj, width=0.0015, segments=2)
     st_obj.parent = root
 
-    # SlideAxis frame: tilted 24 deg forward (-Y) so slide extends cleanly downward-forward above pedestal
+    # SlideAxis: rotated -42 deg around Y so local +X points diagonally UP-RIGHT at 42 deg!
+    slide_base_rot_y = math.radians(-42.0)
     slide_axis = _new_empty(
         col,
         "TromboneSlideAxis",
-        location=(0.0, -0.02, 0.69),
-        rotation_euler=(math.radians(-24.0), 0.0, 0.0),
+        location=(0.02, 0.0, 0.575),
+        rotation_euler=(0.0, slide_base_rot_y, 0.0),
         parent=root,
     )
 
-    # In TromboneSlideAxis local coordinates:
-    # +Z goes upward toward bell mouth & tuning counterweight; -Z goes downward along slide tubes!
-    # Parallel inner slide tube X positions: x_left = -0.036, x_right = +0.036
-    x_in = 0.036
+    # Local coordinates of TromboneSlideAxis:
+    # +X = forward-upward along the 42-deg orchestral diagonal (slide extension direction)
+    # +Z = perpendicular upward in the broadside profile plane
+    # +Y = slightly behind the slide plane (bell gooseneck sits at y=+0.020)
+    z_rail = 0.036
     bm_tb = bmesh.new()
 
-    # 1) Inner chrome slide tubes (SilverMetal = slot 1), extending from z=+0.08 down to z=-0.46
-    for sx in (-x_in, x_in):
-        _add_cylinder_between(bm_tb, Vector((sx, 0.0, 0.08)), Vector((sx, 0.0, -0.46)), 0.0056, 0.0056, n_sides=14, mat_idx=1)
+    # 1) Twin Inner Chrome Slide Tubes (SilverMetal = slot 1), x = +0.02 .. +0.52
+    for sz in (-z_rail, z_rail):
+        _add_cylinder_between(bm_tb, Vector((0.02, -0.008, sz)), Vector((0.52, -0.008, sz)), 0.0056, 0.0056, n_sides=14, mat_idx=1)
 
-    # Mouthpiece branch & leadpipe on upper-left tube (+Z end)
-    _add_cylinder_between(bm_tb, Vector((-x_in, 0.0, 0.08)), Vector((-x_in - 0.012, -0.02, 0.16)), 0.0062, 0.0095, n_sides=14, mat_idx=1)
+    # Mouthpiece branch & cup at rear of upper slide tube
+    _add_cylinder_between(bm_tb, Vector((0.02, -0.008, z_rail)), Vector((-0.075, -0.012, z_rail + 0.008)), 0.0062, 0.0102, n_sides=14, mat_idx=1)
 
-    # 2) Coiled Bell Section & Rear Tuning Slide Bow (PolishedBrass = slot 0, BrushedGold = slot 2)
-    # Rear tuning slide U-loop arching upward behind (+Y) from z=0.04 to z=0.38
+    # 2) Rear Tuning Slide U-Bow & Counterweight Medallion (arch back to x=-0.22 behind player shoulder)
     rear_pts: list[Vector] = []
     rear_rads: list[float] = []
-    # Rise along x=+x_in up into rear U-turn at z=0.38, y=+0.055, then descend to bell bow
     for i in range(18):
         t = i / 17.0
         ang = math.pi * t
-        px = x_in * math.cos(ang) * 0.95
-        pz = 0.18 + 0.19 * math.sin(ang)
-        py = 0.045 + 0.015 * math.sin(ang)
+        px = -0.05 - 0.175 * math.sin(ang)
+        pz = -z_rail + (0.145 * t)
+        py = 0.020
         rear_pts.append(Vector((px, py, pz)))
-        rear_rads.append(0.0072 + 0.0028 * t)
+        rear_rads.append(0.0074 + 0.0030 * t)
     _add_tube_along_points(bm_tb, rear_pts, rear_rads, n_sides=14, mat_idx=0)
-    # Connect right inner slide joint to rear tuning loop
-    _add_cylinder_between(bm_tb, Vector((x_in, 0.0, 0.06)), rear_pts[0], 0.0074, 0.0072, n_sides=14, mat_idx=0)
+    # Connect lower slide receiver cleanly into rear bow
+    _add_cylinder_between(bm_tb, Vector((0.02, -0.008, -z_rail)), rear_pts[0], 0.0076, 0.0074, n_sides=14, mat_idx=0)
 
     # BrushedGold counterweight medallion on rear bow
     _add_cylinder_between(
         bm_tb,
-        Vector((0.0, 0.052, 0.375)),
-        Vector((0.0, 0.070, 0.375)),
+        Vector((-0.222, 0.016, 0.034)),
+        Vector((-0.222, 0.036, 0.034)),
         0.028,
         0.026,
         n_sides=24,
         mat_idx=2,
     )
 
-    # Bell throat ascending smoothly from rear loop forward-upward to flared bell opening toward camera (-Y/+Z)
+    # Bell throat ascending smoothly above the slide toward flared bell opening (+X, slightly angled toward camera -Y)
     bell_pts = [
         rear_pts[-1],
-        Vector((-x_in * 0.95, 0.032, 0.04)),
-        Vector((-x_in * 0.85, -0.008, 0.12)),
-        Vector((-x_in * 0.72, -0.042, 0.25)),
-        Vector((-x_in * 0.58, -0.072, 0.36)),
+        Vector((-0.02, 0.020, 0.112)),
+        Vector((0.07, 0.004, 0.115)),
+        Vector((0.15, -0.024, 0.110)),
     ]
-    _add_tube_along_points(bm_tb, bell_pts, [0.010, 0.012, 0.015, 0.019, 0.024], n_sides=18, mat_idx=0)
+    _add_tube_along_points(bm_tb, bell_pts, [0.0105, 0.0135, 0.0180, 0.0245], n_sides=18, mat_idx=0)
 
     bell_base = bell_pts[-1]
-    bell_dir = Vector((-0.18, -0.78, 0.60)).normalized()
+    bell_dir = Vector((0.86, -0.46, -0.10)).normalized()
+    bell_len = 0.205
     _add_flared_bell(
         bm_tb,
         center_base=bell_base - bell_dir * 0.01,
         axis_dir=bell_dir,
-        length=0.19,
-        r_throat=0.024,
-        r_rim=0.112,
+        length=bell_len,
+        r_throat=0.0245,
+        r_rim=0.114,
         n_len=16,
         n_sides=32,
         mat_idx=0,
         wall_thick=0.0022,
     )
-    # BrushedGold bell rim trim ring
-    rim_c = bell_base + bell_dir * 0.178
-    _add_cylinder_between(bm_tb, rim_c - bell_dir * 0.005, rim_c + bell_dir * 0.003, 0.1125, 0.1135, n_sides=32, mat_idx=2)
+    rim_c = bell_base + bell_dir * (bell_len - 0.011)
+    _add_hollow_rim_bead(bm_tb, rim_c, bell_dir, radius=0.1142, tube_r=0.0032, n_seg=32, mat_idx=2)
 
     # Structural cross-braces
-    _add_cylinder_between(bm_tb, Vector((-x_in, 0.0, 0.05)), Vector((x_in, 0.0, 0.05)), 0.0045, 0.0045, n_sides=10, mat_idx=2)
-    _add_cylinder_between(bm_tb, Vector((-x_in * 0.82, -0.02, 0.16)), Vector((0.0, 0.045, 0.22)), 0.004, 0.004, n_sides=10, mat_idx=2)
+    _add_cylinder_between(bm_tb, Vector((0.025, -0.008, -z_rail)), Vector((0.025, -0.008, z_rail)), 0.0046, 0.0046, n_sides=10, mat_idx=2)
+    _add_cylinder_between(bm_tb, Vector((0.03, -0.008, z_rail)), Vector((0.05, 0.018, 0.115)), 0.0044, 0.0044, n_sides=10, mat_idx=2)
 
     bmesh.ops.recalc_face_normals(bm_tb, faces=bm_tb.faces)
     tb_obj = _make_mesh_obj(
@@ -775,30 +1012,28 @@ def _build_trombone_assembly(
     )
     tb_obj.parent = slide_axis
 
-    # 3) Telescoping Outer U-Slide (translates smoothly along local Z of TromboneSlideAxis!)
-    # When outer_slide.location.z = 0 (pos=0), top of outer slide sits at z=+0.02 and bow bottom at z=-0.34.
-    # When pos=1.0, outer_slide.location.z = -0.26 -> bow bottom at z=-0.60, still overlapping inner tubes (-0.46)!
-    # Wait: at pos=1.0, outer slide top is at z=+0.02 - 0.26 = -0.24, while inner tubes go down to -0.46 -> 0.22m clean overlap!
+    # 3) Gleaming Telescoping Outer U-Slide (translates along local +X of TromboneSlideAxis!)
+    # Tubes run x = 0.05 .. 0.44 (+ bow tip at x = 0.485).
+    # At pos=1.0 (travel=+0.23m), collars are at x=0.28 while inner tubes reach x=0.52 -> 0.24m clean overlap!
     bm_os = bmesh.new()
-    for sx in (-x_in, x_in):
-        _add_cylinder_between(bm_os, Vector((sx, 0.0, 0.02)), Vector((sx, 0.0, -0.32)), 0.0076, 0.0074, n_sides=16, mat_idx=0)
-        # BrushedGold slide collar sleeves at top
-        _add_cylinder_between(bm_os, Vector((sx, 0.0, 0.025)), Vector((sx, 0.0, -0.005)), 0.0088, 0.0088, n_sides=16, mat_idx=1)
-    # Cross-brace at top of outer slide
-    _add_cylinder_between(bm_os, Vector((-x_in, 0.0, -0.01)), Vector((x_in, 0.0, -0.01)), 0.0048, 0.0048, n_sides=10, mat_idx=1)
-    # Bottom U-bow connecting the two outer tubes
+    for sz in (-z_rail, z_rail):
+        _add_cylinder_between(bm_os, Vector((0.05, -0.008, sz)), Vector((0.44, -0.008, sz)), 0.0080, 0.0078, n_sides=16, mat_idx=0)
+        _add_cylinder_between(bm_os, Vector((0.045, -0.008, sz)), Vector((0.082, -0.008, sz)), 0.0094, 0.0094, n_sides=16, mat_idx=1)
+    # Cross-brace near collar end
+    _add_cylinder_between(bm_os, Vector((0.09, -0.008, -z_rail)), Vector((0.09, -0.008, z_rail)), 0.0050, 0.0050, n_sides=10, mat_idx=1)
+    # Outer U-bow connecting the two rails
     u_pts: list[Vector] = []
     u_rads: list[float] = []
     for k in range(15):
         t = k / 14.0
-        ang = math.pi + math.pi * t
-        ux = x_in * math.cos(ang)
-        uz = -0.32 + 0.042 * math.sin(ang)
-        u_pts.append(Vector((ux, 0.0, uz)))
-        u_rads.append(0.0076)
+        ang = -math.pi * 0.5 + math.pi * t
+        ux = 0.44 + 0.044 * math.cos(ang)
+        uz = z_rail * math.sin(ang)
+        u_pts.append(Vector((ux, -0.008, uz)))
+        u_rads.append(0.0080)
     _add_tube_along_points(bm_os, u_pts, u_rads, n_sides=14, mat_idx=0)
-    # Tiny brass water-key spit valve on bow
-    _add_cylinder_between(bm_os, Vector((0.0, -0.006, -0.362)), Vector((0.018, -0.012, -0.358)), 0.0024, 0.0032, n_sides=8, mat_idx=1)
+    # Brass spit-valve on bottom of bow
+    _add_cylinder_between(bm_os, Vector((0.484, -0.008, -0.008)), Vector((0.480, -0.016, -0.024)), 0.0024, 0.0032, n_sides=8, mat_idx=1)
 
     bmesh.ops.recalc_face_normals(bm_os, faces=bm_os.faces)
     outer_slide = _make_mesh_obj(
@@ -810,33 +1045,239 @@ def _build_trombone_assembly(
     )
     outer_slide.parent = slide_axis
 
-    # 4) Luminous Bell Flare centered at trombone bell mouth origin so scaling is purely radial
-    tb_flare_piv = _new_empty(col, "TromboneBellFlarePivot", location=tuple(rim_c), parent=slide_axis)
-    bm_tf = bmesh.new()
-    ref_t = Vector((1.0, 0.0, 0.0)) if abs(bell_dir.x) < 0.9 else Vector((0.0, 1.0, 0.0))
-    u_t = bell_dir.cross(ref_t).normalized()
-    v_t = bell_dir.cross(u_t).normalized()
-    for d_off, r_ring, t_rad in ((-0.008, 0.088, 0.0045), (0.022, 0.105, 0.0032)):
-        c_ring = bell_dir * d_off
-        pts_ring = [
-            c_ring + (u_t * math.cos(2.0 * math.pi * k / 32) + v_t * math.sin(2.0 * math.pi * k / 32)) * r_ring
-            for k in range(33)
-        ]
-        _add_tube_along_points(bm_tf, pts_ring, [t_rad] * len(pts_ring), n_sides=10, cap_start=False, cap_end=False, mat_idx=0)
-    tb_flare = _make_mesh_obj(col, "TromboneBellFlare", bm_tf, [mats["LuminousElement"]], smooth=True)
-    tb_flare.parent = tb_flare_piv
-    tb_flare.color = (0.95, 0.16, 0.22, 0.0)
-    tb_flare.scale = (0.0, 0.0, 0.0)
+    bell_fx = _add_bell_acoustic_fx(
+        col,
+        "Trombone",
+        slide_axis,
+        bell_base=bell_base,
+        bell_dir=bell_dir,
+        bell_len=bell_len,
+        r_throat=0.0245,
+        r_rim=0.114,
+        throat_mat=throat_mat,
+        ripple_mat=ripple_mat,
+        n_ripples=3,
+    )
 
     return {
+        "slide_axis": slide_axis,
+        "slide_base_rot_y": slide_base_rot_y,
         "outer_slide": outer_slide,
-        "bell_flare": tb_flare,
+        **bell_fx,
     }
 
 
 # ---------------------------------------------------------------------------
-# Keyframe Animation
+# Keyframe Animation Helpers
 # ---------------------------------------------------------------------------
+
+def _set_curve_interp(obj: bpy.types.Object, data_path: str, index: int = -1, interp: str = "BEZIER") -> None:
+    ad = obj.animation_data
+    if not ad or not ad.action:
+        return
+    for fc in ad.action.fcurves:
+        if fc.data_path == data_path and (index < 0 or fc.array_index == index):
+            for kp in fc.keyframe_points:
+                kp.interpolation = interp
+                if interp == "BEZIER":
+                    kp.handle_left_type = "AUTO_CLAMPED"
+                    kp.handle_right_type = "AUTO_CLAMPED"
+
+
+def _animate_bell_throat_glow(
+    throat_core: bpy.types.Object,
+    throat_mist: bpy.types.Object,
+    notes: list[dict[str, Any]],
+    fps: int,
+    total_frames: int,
+    default_rgb: tuple[float, float, float],
+) -> None:
+    """Smooth BEZIER internal bell throat glow: attack -> sustain -> warm fade per note."""
+    throat_core.color = (*default_rgb, 0.0)
+    throat_core.keyframe_insert(data_path="color", frame=1)
+    throat_mist.color = (*default_rgb, 0.0)
+    throat_mist.keyframe_insert(data_path="color", frame=1)
+
+    if not notes:
+        return
+
+    sorted_notes = sorted(notes, key=lambda x: x["start_s"])
+    last_written_frame = 1
+    for i, ev in enumerate(sorted_notes):
+        f0 = common.sec_to_frame(ev["start_s"], fps)
+        f1 = min(total_frames, common.sec_to_frame(ev["end_s"], fps))
+        next_f0 = common.sec_to_frame(sorted_notes[i + 1]["start_s"], fps) if i + 1 < len(sorted_notes) else total_frames + 20
+        rgb = common.vivid_53edo_color(ev["step"])
+
+        # Moderate AgX-safe emission alpha so colors stay rich amber/emerald/ruby
+        peak_core = min(0.54, 0.34 + 0.18 * ev["vel"])
+        peak_mist = peak_core * 0.42
+
+        f_pre = max(last_written_frame + 1, f0 - 2)
+        if f_pre < f0 and f0 > last_written_frame + 1:
+            throat_core.color = (*rgb, 0.0)
+            throat_core.keyframe_insert(data_path="color", frame=f_pre)
+            throat_mist.color = (*rgb, 0.0)
+            throat_mist.keyframe_insert(data_path="color", frame=f_pre)
+            last_written_frame = f_pre
+
+        f_atk = max(last_written_frame + 1, f0)
+        f_peak = min(f1, f_atk + 3)
+        f_hold = min(f1, next_f0 - 3)
+        f_hold = max(f_peak, f_hold)
+
+        throat_core.color = (*rgb, peak_core * 0.45)
+        throat_core.keyframe_insert(data_path="color", frame=f_atk)
+        throat_mist.color = (*rgb, peak_mist * 0.45)
+        throat_mist.keyframe_insert(data_path="color", frame=f_atk)
+        last_written_frame = f_atk
+
+        if f_peak > f_atk:
+            throat_core.color = (*rgb, peak_core)
+            throat_core.keyframe_insert(data_path="color", frame=f_peak)
+            throat_mist.color = (*rgb, peak_mist)
+            throat_mist.keyframe_insert(data_path="color", frame=f_peak)
+            last_written_frame = f_peak
+
+        if f_hold > last_written_frame:
+            throat_core.color = (*rgb, peak_core * 0.78)
+            throat_core.keyframe_insert(data_path="color", frame=f_hold)
+            throat_mist.color = (*rgb, peak_mist * 0.78)
+            throat_mist.keyframe_insert(data_path="color", frame=f_hold)
+            last_written_frame = f_hold
+
+        # Warm fade after note release if gap allows
+        f_fade = min(total_frames, f1 + 6, next_f0 - 2)
+        if f_fade > last_written_frame and next_f0 > f1 + 2:
+            throat_core.color = (*rgb, 0.0)
+            throat_core.keyframe_insert(data_path="color", frame=f_fade)
+            throat_mist.color = (*rgb, 0.0)
+            throat_mist.keyframe_insert(data_path="color", frame=f_fade)
+            last_written_frame = f_fade
+
+    _set_curve_interp(throat_core, "color", -1, "BEZIER")
+    _set_curve_interp(throat_mist, "color", -1, "BEZIER")
+
+
+def _animate_breath_ripples(
+    ripples: list[bpy.types.Object],
+    notes: list[dict[str, Any]],
+    fps: int,
+    total_frames: int,
+    travel_dist: float,
+    default_rgb: tuple[float, float, float],
+) -> None:
+    """Spawn delicate expanding ripple rings on note onset, fading smoothly to alpha=0 over ~0.68s."""
+    pulse_frames = max(12, round(0.70 * fps))
+    n_pool = len(ripples)
+    pool_const_frames: list[set[int]] = [{1} for _ in range(n_pool)]
+    pool_last_end: list[int] = [1 for _ in range(n_pool)]
+
+    for r_obj in ripples:
+        r_obj.location = (0.0, 0.0, 0.0)
+        r_obj.scale = (0.0, 0.0, 0.0)
+        r_obj.color = (*default_rgb, 0.0)
+        r_obj.keyframe_insert(data_path="location", index=2, frame=1)
+        r_obj.keyframe_insert(data_path="scale", frame=1)
+        r_obj.keyframe_insert(data_path="color", frame=1)
+
+    if not notes:
+        return
+
+    sorted_notes = sorted(notes, key=lambda x: x["start_s"])
+    for ev in sorted_notes:
+        f_start = common.sec_to_frame(ev["start_s"], fps)
+        if f_start >= total_frames:
+            continue
+
+        # Pick least-busy ripple ring from pool
+        r_idx = min(range(n_pool), key=lambda idx: pool_last_end[idx])
+        r_obj = ripples[r_idx]
+        if f_start <= pool_last_end[r_idx] + 1:
+            if f_start < pool_last_end[r_idx] - 3:
+                continue
+            f_start = pool_last_end[r_idx] + 2
+            if f_start >= total_frames:
+                continue
+
+        rgb = common.vivid_53edo_color(ev["step"])
+        peak_alpha = min(0.85, 0.56 + 0.24 * ev["vel"])
+        f_peak = min(total_frames, f_start + 2)
+        f_end = min(total_frames, f_start + pulse_frames)
+        if f_end <= f_peak:
+            continue
+        f_mid = min(f_end - 1, max(f_peak + 1, f_start + round(0.60 * pulse_frames)))
+
+        # Clamp hidden state right up to spawn frame
+        if f_start > 2:
+            f_pre = f_start - 1
+            r_obj.location[2] = 0.0
+            r_obj.scale = (0.0, 0.0, 0.0)
+            r_obj.color = (*rgb, 0.0)
+            r_obj.keyframe_insert(data_path="location", index=2, frame=f_pre)
+            r_obj.keyframe_insert(data_path="scale", frame=f_pre)
+            r_obj.keyframe_insert(data_path="color", frame=f_pre)
+            pool_const_frames[r_idx].add(f_pre)
+
+        # Spawn inside bell mouth (0.9x)
+        r_obj.location[2] = 0.0
+        r_obj.scale = (0.90, 0.90, 0.90)
+        r_obj.color = (*rgb, peak_alpha * 0.30)
+        r_obj.keyframe_insert(data_path="location", index=2, frame=f_start)
+        r_obj.keyframe_insert(data_path="scale", frame=f_start)
+        r_obj.keyframe_insert(data_path="color", frame=f_start)
+
+        # Peak luminosity shortly after emergence
+        u_p = (f_peak - f_start) / float(f_end - f_start)
+        sc_p = 0.90 + (1.65 - 0.90) * u_p
+        r_obj.location[2] = travel_dist * u_p
+        r_obj.scale = (sc_p, sc_p, sc_p)
+        r_obj.color = (*rgb, peak_alpha)
+        r_obj.keyframe_insert(data_path="location", index=2, frame=f_peak)
+        r_obj.keyframe_insert(data_path="scale", frame=f_peak)
+        r_obj.keyframe_insert(data_path="color", frame=f_peak)
+
+        # Graceful mid-flight sustain before final dissolve
+        if f_mid > f_peak:
+            u_m = (f_mid - f_start) / float(f_end - f_start)
+            sc_m = 0.90 + (1.65 - 0.90) * u_m
+            r_obj.location[2] = travel_dist * u_m
+            r_obj.scale = (sc_m, sc_m, sc_m)
+            r_obj.color = (*rgb, peak_alpha * 0.62)
+            r_obj.keyframe_insert(data_path="location", index=2, frame=f_mid)
+            r_obj.keyframe_insert(data_path="scale", frame=f_mid)
+            r_obj.keyframe_insert(data_path="color", frame=f_mid)
+
+        # Smooth fade to alpha=0 at 1.65x outward along bell_dir
+        r_obj.location[2] = travel_dist
+        r_obj.scale = (1.65, 1.65, 1.65)
+        r_obj.color = (*rgb, 0.0)
+        r_obj.keyframe_insert(data_path="location", index=2, frame=f_end)
+        r_obj.keyframe_insert(data_path="scale", frame=f_end)
+        r_obj.keyframe_insert(data_path="color", frame=f_end)
+
+        # Hide cleanly immediately after fade-out
+        if f_end < total_frames:
+            f_hide = f_end + 1
+            r_obj.location[2] = 0.0
+            r_obj.scale = (0.0, 0.0, 0.0)
+            r_obj.color = (*rgb, 0.0)
+            r_obj.keyframe_insert(data_path="location", index=2, frame=f_hide)
+            r_obj.keyframe_insert(data_path="scale", frame=f_hide)
+            r_obj.keyframe_insert(data_path="color", frame=f_hide)
+            pool_const_frames[r_idx].add(f_hide)
+            pool_last_end[r_idx] = f_hide
+        else:
+            pool_last_end[r_idx] = f_end
+
+    for r_idx, r_obj in enumerate(ripples):
+        _set_curve_interp(r_obj, "location", 2, "BEZIER")
+        _set_curve_interp(r_obj, "scale", -1, "BEZIER")
+        _set_curve_interp(r_obj, "color", -1, "BEZIER")
+        common.set_constant_segment(r_obj, "location", 2, pool_const_frames[r_idx])
+        common.set_constant_segment(r_obj, "scale", -1, pool_const_frames[r_idx])
+        common.set_constant_segment(r_obj, "color", -1, pool_const_frames[r_idx])
+
 
 def _animate_clarinet(
     cl_data: dict[str, Any],
@@ -844,27 +1285,36 @@ def _animate_clarinet(
     fps: int,
     total_frames: int,
 ) -> None:
-    """Animate Clarinet SilverMetal key cups lifting, tone-hole rings glowing, and bell breath aura."""
+    """Animate Clarinet SilverMetal key cups lifting smoothly, tone holes glowing, and bell FX."""
     key_cups = cl_data["key_cups"]
-    aura_objs = cl_data["aura_objs"]
     n_keys = len(key_cups)
 
-    for k_i, kc in enumerate(key_cups):
+    for kc in key_cups:
         kc["pivot"].rotation_euler = (0.0, 0.0, 0.0)
         kc["pivot"].keyframe_insert(data_path="rotation_euler", index=1, frame=1)
         kc["tone_hole"].color[3] = 0.02
         kc["tone_hole"].keyframe_insert(data_path="color", frame=1)
 
-    for ao in aura_objs:
-        ao.color = (0.2, 0.8, 0.5, 0.0)
-        ao.scale = (0.0, 0.0, 0.0)
-        ao.keyframe_insert(data_path="color", frame=1)
-        ao.keyframe_insert(data_path="scale", frame=1)
+    _animate_bell_throat_glow(
+        cl_data["throat_core"],
+        cl_data["throat_mist"],
+        notes,
+        fps,
+        total_frames,
+        default_rgb=(0.14, 0.86, 0.44),
+    )
+    _animate_breath_ripples(
+        cl_data["ripples"],
+        notes,
+        fps,
+        total_frames,
+        travel_dist=0.17,
+        default_rgb=(0.14, 0.86, 0.44),
+    )
 
     if not notes:
         return
 
-    # Map notes to key cups (each note lifts a cluster of 2 adjacent key cups cleanly)
     cup_events: dict[int, list[dict[str, Any]]] = {i: [] for i in range(n_keys)}
     for ev in sorted(notes, key=lambda x: x["start_s"]):
         idx = int(round((ev["step"] - CLARINET_STEP_MIN) / float(CLARINET_STEP_MAX - CLARINET_STEP_MIN) * (n_keys - 1)))
@@ -872,13 +1322,12 @@ def _animate_clarinet(
         cup_events[idx].append(ev)
         cup_events[(idx + 1) % n_keys].append(ev)
 
-    for k_i, kc in enumerate(key_cups):
+    for kc in key_cups:
         piv = kc["pivot"]
         th = kc["tone_hole"]
         side = kc["hinge_side"]
-        # Rotate around Y so cup lifts outward (-Y) off the bore
-        lift_rad = side * math.radians(26.0)
-        evts = cup_events[k_i]
+        lift_rad = side * math.radians(34.0)
+        evts = cup_events[key_cups.index(kc)]
         const_th: set[int] = {1}
 
         for i, ev in enumerate(evts):
@@ -886,10 +1335,10 @@ def _animate_clarinet(
             f1 = min(total_frames, common.sec_to_frame(ev["end_s"], fps))
             next_f0 = common.sec_to_frame(evts[i + 1]["start_s"], fps) if i + 1 < len(evts) else total_frames + 10
             rgb = common.vivid_53edo_color(ev["step"])
-            hold_end = min(f1, next_f0 - 2)
+            hold_end = max(f0, min(f1, next_f0 - 3))
 
             if f0 > 2:
-                f_pre = f0 - 1
+                f_pre = max(2, f0 - 2)
                 piv.rotation_euler[1] = 0.0
                 piv.keyframe_insert(data_path="rotation_euler", index=1, frame=f_pre)
                 th.color[3] = 0.02
@@ -898,67 +1347,24 @@ def _animate_clarinet(
 
             piv.rotation_euler[1] = lift_rad
             piv.keyframe_insert(data_path="rotation_euler", index=1, frame=f0)
-            piv.keyframe_insert(data_path="rotation_euler", index=1, frame=max(f0, hold_end))
+            piv.keyframe_insert(data_path="rotation_euler", index=1, frame=hold_end)
 
-            th.color = (*rgb, 0.95)
+            th.color = (*rgb, 0.82)
             th.keyframe_insert(data_path="color", frame=f0)
-            th.color = (*rgb, 0.85)
-            th.keyframe_insert(data_path="color", frame=max(f0, hold_end))
+            th.color = (*rgb, 0.70)
+            th.keyframe_insert(data_path="color", frame=hold_end)
 
             if hold_end >= f1 and f1 < total_frames:
-                f_rel = min(total_frames, f1 + 2)
+                f_rel = min(total_frames, f1 + 3)
                 piv.rotation_euler[1] = 0.0
                 piv.keyframe_insert(data_path="rotation_euler", index=1, frame=f_rel)
                 th.color = (*rgb, 0.02)
                 th.keyframe_insert(data_path="color", frame=f_rel)
                 const_th.add(f_rel)
 
+        _set_curve_interp(piv, "rotation_euler", 1, "BEZIER")
+        _set_curve_interp(th, "color", -1, "BEZIER")
         common.set_constant_segment(th, "color", -1, const_th)
-
-    # Bell breath aura ring & cone pulse on every clarinet note
-    aura_const: set[int] = {1}
-    sorted_notes = sorted(notes, key=lambda x: x["start_s"])
-    for i, ev in enumerate(sorted_notes):
-        f0 = common.sec_to_frame(ev["start_s"], fps)
-        f1 = min(total_frames, common.sec_to_frame(ev["end_s"], fps))
-        next_f0 = common.sec_to_frame(sorted_notes[i + 1]["start_s"], fps) if i + 1 < len(sorted_notes) else total_frames + 10
-        rgb = common.vivid_53edo_color(ev["step"])
-        peak = min(0.88, 0.60 + 0.30 * ev["vel"])
-        hold_end = min(f1, next_f0 - 2)
-
-        for idx_a, ao in enumerate(aura_objs):
-            al = peak * (0.88 if idx_a == 0 else 0.72)
-            sc_peak = 1.02 if idx_a == 0 else (1.06 + 0.05 * idx_a)
-            if f0 > 2:
-                ao.color = (*rgb, 0.0)
-                ao.scale = (0.0, 0.0, 0.0)
-                ao.keyframe_insert(data_path="color", frame=f0 - 1)
-                ao.keyframe_insert(data_path="scale", frame=f0 - 1)
-                if idx_a == 0:
-                    aura_const.add(f0 - 1)
-
-            ao.color = (*rgb, al)
-            ao.scale = (sc_peak, sc_peak, sc_peak)
-            ao.keyframe_insert(data_path="color", frame=f0)
-            ao.keyframe_insert(data_path="scale", frame=f0)
-
-            ao.color = (*rgb, al * 0.82)
-            ao.scale = (sc_peak * 1.05, sc_peak * 1.05, sc_peak * 1.05)
-            ao.keyframe_insert(data_path="color", frame=max(f0, hold_end))
-            ao.keyframe_insert(data_path="scale", frame=max(f0, hold_end))
-
-            if hold_end >= f1 and f1 < total_frames:
-                f_rel = min(total_frames, f1 + 2)
-                ao.color = (*rgb, 0.0)
-                ao.scale = (0.0, 0.0, 0.0)
-                ao.keyframe_insert(data_path="color", frame=f_rel)
-                ao.keyframe_insert(data_path="scale", frame=f_rel)
-                if idx_a == 0:
-                    aura_const.add(f_rel)
-
-    for ao in aura_objs:
-        common.set_constant_segment(ao, "color", -1, aura_const)
-        common.set_constant_segment(ao, "scale", -1, aura_const)
 
 
 def _animate_french_horn(
@@ -967,75 +1373,108 @@ def _animate_french_horn(
     fps: int,
     total_frames: int,
 ) -> None:
-    """Animate 4 rotary valve paddles depressing and warm luminous bell flare on french_horn notes."""
+    """Animate 4 rotary valve paddles + rotor caps, musical breath sway (~2.2 deg), and bell FX."""
+    horn_pivot = hr_data["horn_pivot"]
+    base_rx, base_ry, base_rz = hr_data["horn_base_rot"]
     paddles = hr_data["paddles"]
-    bell_flare = hr_data["bell_flare"]
+    rotors = hr_data["rotors"]
+
+    horn_pivot.rotation_euler = (base_rx, base_ry, base_rz)
+    horn_pivot.keyframe_insert(data_path="rotation_euler", frame=1)
 
     for piv in paddles:
         piv.rotation_euler = (0.0, 0.0, 0.0)
         piv.keyframe_insert(data_path="rotation_euler", index=0, frame=1)
+    for rot in rotors:
+        rot.rotation_euler = (0.0, 0.0, 0.0)
+        rot.keyframe_insert(data_path="rotation_euler", index=1, frame=1)
 
-    bell_flare.color = (0.96, 0.62, 0.14, 0.0)
-    bell_flare.scale = (0.0, 0.0, 0.0)
-    bell_flare.keyframe_insert(data_path="color", frame=1)
-    bell_flare.keyframe_insert(data_path="scale", frame=1)
+    _animate_bell_throat_glow(
+        hr_data["throat_core"],
+        hr_data["throat_mist"],
+        notes,
+        fps,
+        total_frames,
+        default_rgb=(0.96, 0.56, 0.12),
+    )
+    _animate_breath_ripples(
+        hr_data["ripples"],
+        notes,
+        fps,
+        total_frames,
+        travel_dist=0.23,
+        default_rgb=(0.96, 0.56, 0.12),
+    )
 
     if not notes:
         return
 
-    flare_const: set[int] = {1}
     sorted_notes = sorted(notes, key=lambda x: x["start_s"])
+    last_sway_f = 1
     for i, ev in enumerate(sorted_notes):
         f0 = common.sec_to_frame(ev["start_s"], fps)
         f1 = min(total_frames, common.sec_to_frame(ev["end_s"], fps))
-        next_f0 = common.sec_to_frame(sorted_notes[i + 1]["start_s"], fps) if i + 1 < len(sorted_notes) else total_frames + 10
-        hold_end = min(f1, next_f0 - 2)
-        rgb = common.vivid_53edo_color(ev["step"])
-        al = min(0.76, 0.54 + 0.24 * ev["vel"])
+        next_f0 = common.sec_to_frame(sorted_notes[i + 1]["start_s"], fps) if i + 1 < len(sorted_notes) else total_frames + 15
+        hold_end = max(f0, min(f1, next_f0 - 3))
 
-        # Deterministic 4-valve fingering mask (at least 2 paddles depress for rich visual silhouette)
         pc = abs(int(ev["step"])) % 15 + 1
         active_mask = [bool((pc >> b) & 1) for b in range(4)]
         if sum(active_mask) < 2:
             active_mask[0] = True
             active_mask[(pc % 3) + 1] = True
 
-        for v_i, piv in enumerate(paddles):
-            depress = math.radians(22.0) if active_mask[v_i] else 0.0
-            if f0 > 2:
+        for v_i, (piv, rot) in enumerate(zip(paddles, rotors)):
+            depress = math.radians(30.0) if active_mask[v_i] else 0.0
+            twist = math.radians(38.0) if active_mask[v_i] else 0.0
+            if f0 > 3:
+                f_pre = max(2, f0 - 2)
                 piv.rotation_euler[0] = 0.0
-                piv.keyframe_insert(data_path="rotation_euler", index=0, frame=f0 - 1)
+                piv.keyframe_insert(data_path="rotation_euler", index=0, frame=f_pre)
+                rot.rotation_euler[1] = 0.0
+                rot.keyframe_insert(data_path="rotation_euler", index=1, frame=f_pre)
             piv.rotation_euler[0] = depress
             piv.keyframe_insert(data_path="rotation_euler", index=0, frame=f0)
-            piv.keyframe_insert(data_path="rotation_euler", index=0, frame=max(f0, hold_end))
-            if hold_end >= f1 and f1 < total_frames:
+            piv.keyframe_insert(data_path="rotation_euler", index=0, frame=hold_end)
+            rot.rotation_euler[1] = twist
+            rot.keyframe_insert(data_path="rotation_euler", index=1, frame=f0)
+            rot.rotation_euler[1] = twist
+            rot.keyframe_insert(data_path="rotation_euler", index=1, frame=hold_end)
+
+            if hold_end >= f1 and f1 < total_frames and next_f0 > f1 + 3:
+                f_rel = min(total_frames, f1 + 3)
                 piv.rotation_euler[0] = 0.0
-                piv.keyframe_insert(data_path="rotation_euler", index=0, frame=min(total_frames, f1 + 2))
+                piv.keyframe_insert(data_path="rotation_euler", index=0, frame=f_rel)
+                rot.rotation_euler[1] = 0.0
+                rot.keyframe_insert(data_path="rotation_euler", index=1, frame=f_rel)
 
-        if f0 > 2:
-            bell_flare.color = (*rgb, 0.0)
-            bell_flare.scale = (0.0, 0.0, 0.0)
-            bell_flare.keyframe_insert(data_path="color", frame=f0 - 1)
-            bell_flare.keyframe_insert(data_path="scale", frame=f0 - 1)
-            flare_const.add(f0 - 1)
-        bell_flare.color = (*rgb, al)
-        bell_flare.scale = (1.0, 1.0, 1.0)
-        bell_flare.keyframe_insert(data_path="color", frame=f0)
-        bell_flare.keyframe_insert(data_path="scale", frame=f0)
-        bell_flare.color = (*rgb, al * 0.85)
-        bell_flare.scale = (1.0, 1.0, 1.0)
-        bell_flare.keyframe_insert(data_path="color", frame=max(f0, hold_end))
-        bell_flare.keyframe_insert(data_path="scale", frame=max(f0, hold_end))
-        if hold_end >= f1 and f1 < total_frames:
-            f_rel = min(total_frames, f1 + 2)
-            bell_flare.color = (*rgb, 0.0)
-            bell_flare.scale = (0.0, 0.0, 0.0)
-            bell_flare.keyframe_insert(data_path="color", frame=f_rel)
-            bell_flare.keyframe_insert(data_path="scale", frame=f_rel)
-            flare_const.add(f_rel)
+        # Musical breath sway (~2.2 deg pitch/lift on phrase peaks)
+        sway_sign = 1.0 if (i % 2 == 0) else -0.6
+        f_inhale = max(last_sway_f + 1, f0 - 5)
+        if f_inhale < f0 and f0 > last_sway_f + 2:
+            horn_pivot.rotation_euler = (base_rx - math.radians(1.0), base_ry, base_rz)
+            horn_pivot.keyframe_insert(data_path="rotation_euler", frame=f_inhale)
+            last_sway_f = f_inhale
 
-    common.set_constant_segment(bell_flare, "color", -1, flare_const)
-    common.set_constant_segment(bell_flare, "scale", -1, flare_const)
+        f_peak = max(last_sway_f + 1, min(hold_end, f0 + round((hold_end - f0) * 0.45)))
+        horn_pivot.rotation_euler = (
+            base_rx + math.radians(2.2 * ev["vel"]),
+            base_ry + math.radians(1.4 * sway_sign),
+            base_rz + math.radians(1.2 * sway_sign),
+        )
+        horn_pivot.keyframe_insert(data_path="rotation_euler", frame=f_peak)
+        last_sway_f = f_peak
+
+        if next_f0 > f1 + 5 and f1 + 6 <= total_frames:
+            f_settle = max(last_sway_f + 1, min(total_frames, f1 + 6))
+            horn_pivot.rotation_euler = (base_rx, base_ry, base_rz)
+            horn_pivot.keyframe_insert(data_path="rotation_euler", frame=f_settle)
+            last_sway_f = f_settle
+
+    _set_curve_interp(horn_pivot, "rotation_euler", -1, "BEZIER")
+    for piv in paddles:
+        _set_curve_interp(piv, "rotation_euler", 0, "BEZIER")
+    for rot in rotors:
+        _set_curve_interp(rot, "rotation_euler", 1, "BEZIER")
 
 
 def _animate_trombone(
@@ -1044,67 +1483,97 @@ def _animate_trombone(
     fps: int,
     total_frames: int,
 ) -> None:
-    """Animate telescoping outer U-slide along slide axis (position=0..1) and bell glow."""
+    """Animate 42-deg telescoping brass U-slide with smooth BEZIER glides, fanfare lift, and bell FX."""
+    slide_axis = tb_data["slide_axis"]
+    base_rot_y = tb_data["slide_base_rot_y"]
     outer_slide = tb_data["outer_slide"]
-    bell_flare = tb_data["bell_flare"]
-    max_travel_m = 0.24  # local -Z displacement at position=1.0
+    max_travel_m = 0.23  # local +X displacement along 42-deg diagonal at position=1.0
 
+    slide_axis.rotation_euler = (0.0, base_rot_y, 0.0)
+    slide_axis.keyframe_insert(data_path="rotation_euler", index=1, frame=1)
     outer_slide.location = (0.0, 0.0, 0.0)
-    outer_slide.keyframe_insert(data_path="location", index=2, frame=1)
-    bell_flare.color = (0.95, 0.16, 0.22, 0.0)
-    bell_flare.scale = (0.0, 0.0, 0.0)
-    bell_flare.keyframe_insert(data_path="color", frame=1)
-    bell_flare.keyframe_insert(data_path="scale", frame=1)
+    outer_slide.keyframe_insert(data_path="location", index=0, frame=1)
+
+    _animate_bell_throat_glow(
+        tb_data["throat_core"],
+        tb_data["throat_mist"],
+        notes,
+        fps,
+        total_frames,
+        default_rgb=(0.95, 0.16, 0.22),
+    )
+    _animate_breath_ripples(
+        tb_data["ripples"],
+        notes,
+        fps,
+        total_frames,
+        travel_dist=0.23,
+        default_rgb=(0.95, 0.16, 0.22),
+    )
 
     if not notes:
         return
 
-    flare_const: set[int] = {1}
     sorted_notes = sorted(notes, key=lambda x: x["start_s"])
+    last_slide_f = 1
+    last_lift_f = 1
     for i, ev in enumerate(sorted_notes):
         f0 = common.sec_to_frame(ev["start_s"], fps)
         f1 = min(total_frames, common.sec_to_frame(ev["end_s"], fps))
-        next_f0 = common.sec_to_frame(sorted_notes[i + 1]["start_s"], fps) if i + 1 < len(sorted_notes) else total_frames + 10
-        hold_end = min(f1, next_f0 - 2)
-        rgb = common.vivid_53edo_color(ev["step"])
-        al = min(0.76, 0.56 + 0.22 * ev["vel"])
+        next_f0 = common.sec_to_frame(sorted_notes[i + 1]["start_s"], fps) if i + 1 < len(sorted_notes) else total_frames + 15
+        hold_end = max(f0, min(f1, next_f0 - 4))
 
-        # Position = 0..1 mapped from pitch step (lower step = further slide extension)
         pos = max(0.0, min(1.0, (TROMBONE_STEP_MAX - ev["step"]) / float(TROMBONE_STEP_MAX - TROMBONE_STEP_MIN)))
-        target_z = -pos * max_travel_m
+        target_x = pos * max_travel_m
 
-        # Pre-position slide smoothly 4 frames before attack like a real trombonist
-        if i == 0 and f0 > 6:
-            outer_slide.location[2] = 0.0
-            outer_slide.keyframe_insert(data_path="location", index=2, frame=max(2, f0 - 6))
-        outer_slide.location[2] = target_z
-        outer_slide.keyframe_insert(data_path="location", index=2, frame=f0)
-        outer_slide.keyframe_insert(data_path="location", index=2, frame=max(f0, hold_end))
+        if i == 0 and f0 > 7:
+            f_ready = max(2, f0 - 7)
+            outer_slide.location[0] = 0.0
+            outer_slide.keyframe_insert(data_path="location", index=0, frame=f_ready)
+            last_slide_f = f_ready
 
-        if f0 > 2:
-            bell_flare.color = (*rgb, 0.0)
-            bell_flare.scale = (0.0, 0.0, 0.0)
-            bell_flare.keyframe_insert(data_path="color", frame=f0 - 1)
-            bell_flare.keyframe_insert(data_path="scale", frame=f0 - 1)
-            flare_const.add(f0 - 1)
-        bell_flare.color = (*rgb, al)
-        bell_flare.scale = (1.0, 1.0, 1.0)
-        bell_flare.keyframe_insert(data_path="color", frame=f0)
-        bell_flare.keyframe_insert(data_path="scale", frame=f0)
-        bell_flare.color = (*rgb, al * 0.85)
-        bell_flare.scale = (1.0, 1.0, 1.0)
-        bell_flare.keyframe_insert(data_path="color", frame=max(f0, hold_end))
-        bell_flare.keyframe_insert(data_path="scale", frame=max(f0, hold_end))
-        if hold_end >= f1 and f1 < total_frames:
-            f_rel = min(total_frames, f1 + 2)
-            bell_flare.color = (*rgb, 0.0)
-            bell_flare.scale = (0.0, 0.0, 0.0)
-            bell_flare.keyframe_insert(data_path="color", frame=f_rel)
-            bell_flare.keyframe_insert(data_path="scale", frame=f_rel)
-            flare_const.add(f_rel)
+        f_arrive = max(last_slide_f + 1, f0)
+        outer_slide.location[0] = target_x
+        outer_slide.keyframe_insert(data_path="location", index=0, frame=f_arrive)
+        last_slide_f = f_arrive
 
-    common.set_constant_segment(bell_flare, "color", -1, flare_const)
-    common.set_constant_segment(bell_flare, "scale", -1, flare_const)
+        if hold_end > last_slide_f:
+            outer_slide.location[0] = target_x
+            outer_slide.keyframe_insert(data_path="location", index=0, frame=hold_end)
+            last_slide_f = hold_end
+
+        if i == len(sorted_notes) - 1 and f1 + 8 < total_frames:
+            f_park = min(total_frames, f1 + 8)
+            outer_slide.location[0] = 0.0
+            outer_slide.keyframe_insert(data_path="location", index=0, frame=f_park)
+            last_slide_f = f_park
+
+        # Gentle fanfare lift (~3.8 deg upward tilt during accented/sustained brass peaks)
+        lift_deg = 2.2 + 2.0 * ev["vel"]
+        f_pre_lift = max(last_lift_f + 1, f0 - 4)
+        if f_pre_lift < f0 and f0 > last_lift_f + 2:
+            slide_axis.rotation_euler[1] = base_rot_y
+            slide_axis.keyframe_insert(data_path="rotation_euler", index=1, frame=f_pre_lift)
+            last_lift_f = f_pre_lift
+
+        f_lift_peak = max(last_lift_f + 1, min(hold_end, f0 + 4))
+        slide_axis.rotation_euler[1] = base_rot_y - math.radians(lift_deg)
+        slide_axis.keyframe_insert(data_path="rotation_euler", index=1, frame=f_lift_peak)
+        last_lift_f = f_lift_peak
+
+        if hold_end > last_lift_f:
+            slide_axis.rotation_euler[1] = base_rot_y - math.radians(lift_deg * 0.75)
+            slide_axis.keyframe_insert(data_path="rotation_euler", index=1, frame=hold_end)
+            last_lift_f = hold_end
+
+        if next_f0 > f1 + 6 and f1 + 6 <= total_frames:
+            f_settle = max(last_lift_f + 1, min(total_frames, f1 + 6))
+            slide_axis.rotation_euler[1] = base_rot_y
+            slide_axis.keyframe_insert(data_path="rotation_euler", index=1, frame=f_settle)
+            last_lift_f = f_settle
+
+    _set_curve_interp(outer_slide, "location", 0, "BEZIER")
+    _set_curve_interp(slide_axis, "rotation_euler", 1, "BEZIER")
 
 
 # ---------------------------------------------------------------------------
@@ -1124,9 +1593,20 @@ def build_instrument(
     consort_col = bpy.data.collections.new(collection_name)
     bpy.context.scene.collection.children.link(consort_col)
 
-    cl_data = _build_clarinet_assembly(consort_col, mats)
-    hr_data = _build_french_horn_assembly(consort_col, mats)
-    tb_data = _build_trombone_assembly(consort_col, mats)
+    throat_mat = _get_or_create_translucent_emission_mat(
+        f"{collection_name}_BellThroatGlow",
+        emission_mult=4.6,
+        use_uv_grad=True,
+    )
+    ripple_mat = _get_or_create_translucent_emission_mat(
+        f"{collection_name}_AcousticRipple",
+        emission_mult=2.4,
+        use_uv_grad=False,
+    )
+
+    cl_data = _build_clarinet_assembly(consort_col, mats, throat_mat, ripple_mat)
+    hr_data = _build_french_horn_assembly(consort_col, mats, throat_mat, ripple_mat)
+    tb_data = _build_trombone_assembly(consort_col, mats, throat_mat, ripple_mat)
 
     cl_notes: list[dict[str, Any]] = []
     hr_notes: list[dict[str, Any]] = []
@@ -1143,7 +1623,6 @@ def build_instrument(
         elif "trombone" in tid or "trombone" in inst or "bassoon" in tid or "bassoon" in inst:
             tb_notes.append({**n, "step": common.fold_step_to_range(raw_step, TROMBONE_STEP_MIN, TROMBONE_STEP_MAX)})
         else:
-            # Generic brass/woodwind fallback
             hr_notes.append({**n, "step": common.fold_step_to_range(raw_step, HORN_STEP_MIN, HORN_STEP_MAX)})
 
     fps = int(timeline.get("fps", 24))
@@ -1201,7 +1680,6 @@ def build_scene(taa_samples: int = 16) -> dict[str, Any]:
     build_instrument(mats, timeline, collection_name="WindsBrassConsort")
 
     total_frames = int(timeline["total_frames"])
-    # Start slightly left-front for clarinet hook, orbit smoothly across center/right for brass fanfare
     cam_keyframes = [
         (1, (-0.82, -3.45, 1.32)),
         (max(2, round(total_frames * 0.25)), (-0.86, -3.38, 1.30)),
@@ -1231,6 +1709,7 @@ def main() -> None:
         frame_specs = [
             ("idle", 1),
             ("clarinet_hook", common.sec_to_frame(2.2, 24)),
+            ("slide_mid", common.sec_to_frame(11.2, 24)),
             ("brass_fanfare", common.sec_to_frame(10.5, 24)),
         ]
         rendered = common.render_diagnostic_stills(frame_specs, OUT_DIR, "diag_winds")

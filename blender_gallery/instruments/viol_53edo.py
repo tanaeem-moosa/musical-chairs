@@ -301,6 +301,47 @@ def _build_viol_body_mesh(
     return body_obj
 
 
+def _add_standing_wave_envelope_key(
+    obj: bpy.types.Object,
+    ring_ts: list[float],
+    n_sides: int,
+    expand_factor: float = 1.7,
+) -> bpy.types.ShapeKey:
+    """Create StandingWaveEnvelope shape key expanding each ring radially around its centroid."""
+    if obj.data.shape_keys is None or "Basis" not in obj.data.shape_keys.key_blocks:
+        obj.shape_key_add(name="Basis", from_mix=False)
+    kb = obj.shape_key_add(name="StandingWaveEnvelope", from_mix=False)
+    kb.slider_min = 0.0
+    kb.slider_max = 1.6
+    kb.value = 0.0
+
+    verts = obj.data.vertices
+    for r_i, t in enumerate(ring_ts):
+        env = 0.0 if (t <= 0.0 or t >= 1.0) else math.sin(math.pi * t)
+        i0 = r_i * n_sides
+        i1 = i0 + n_sides
+        c = Vector((0.0, 0.0, 0.0))
+        for v_i in range(i0, i1):
+            c += verts[v_i].co
+        c /= float(n_sides)
+        scale_r = 1.0 + expand_factor * env
+        for v_i in range(i0, i1):
+            kb.data[v_i].co = c + (verts[v_i].co - c) * scale_r
+    return kb
+
+
+def _clamp_shape_key_handles(obj: bpy.types.Object) -> None:
+    """Use AUTO_CLAMPED Bezier handles on shape key curves so envelopes never overshoot."""
+    sk = obj.data.shape_keys
+    if not sk or not sk.animation_data or not sk.animation_data.action:
+        return
+    for fc in sk.animation_data.action.fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation = "BEZIER"
+            kp.handle_left_type = "AUTO_CLAMPED"
+            kp.handle_right_type = "AUTO_CLAMPED"
+
+
 def _build_viol_fittings(
     col: bpy.types.Collection,
     name_prefix: str,
@@ -619,7 +660,7 @@ def _build_viol_fittings(
     symp_obj = _make_mesh_obj(col, f"{name_prefix}_SympatheticStrings", bm_symp, [mats["CopperString"]], smooth=True)
     symp_obj.parent = parent
 
-    # 6) 4 Main Glowing Strings (LuminousElement) with lateral X vibration shape keys
+    # 6) 4 Main Glowing Strings (LuminousElement) with StandingWaveEnvelope shape keys
     strings_info: list[dict[str, Any]] = []
     for s_idx, open_step in enumerate(open_steps):
         lane = -0.5 + s_idx / 3.0  # -0.5 .. +0.5
@@ -632,15 +673,17 @@ def _build_viol_fittings(
         p_br = Vector((x_br, y_bridge_top + crown_br - 0.001, bridge_z))
         p_nut = Vector((x_nut, y_nut - 0.0025, fb_top_z))
 
-        # Build multi-segment string mesh so shape key bows smoothly along sounding length (bridge -> nut)
+        # Build multi-segment string mesh so StandingWaveEnvelope locks tailpiece, bridge, and nut
         bm_s = bmesh.new()
         n_segs = 20
         n_sides = 8
         str_r = body_len * (0.0022 - 0.00022 * s_idx)
         pts_str: list[Vector] = [p_tp]
+        ring_ts: list[float] = [0.0]
         for k in range(n_segs + 1):
             u = k / float(n_segs)
             pts_str.append(p_br.lerp(p_nut, u))
+            ring_ts.append(u)
         rads_str = [str_r] * len(pts_str)
         _add_tube_along_points(bm_s, pts_str, rads_str, n_sides=n_sides, mat_idx=0)
 
@@ -655,18 +698,7 @@ def _build_viol_fittings(
         idle_rgb = common.vivid_53edo_color(open_step)
         s_obj.color = (*idle_rgb, 0.04)
 
-        # Lateral vibration shape key over the sounding span (ring indices 1 .. n_segs+1)
-        sk_basis = s_obj.shape_key_add(name="Basis", from_mix=False)
-        kb = s_obj.shape_key_add(name="Vibrate", from_mix=False)
-        kb.slider_min = -1.5
-        kb.slider_max = 1.5
-        kb.value = 0.0
-        amp = body_len * 0.0085
-        for v_i, vert in enumerate(s_obj.data.vertices):
-            ring_i = v_i // n_sides
-            if ring_i >= 1:
-                u = (ring_i - 1) / float(n_segs)
-                kb.data[v_i].co.x = vert.co.x + amp * math.sin(math.pi * u)
+        kb = _add_standing_wave_envelope_key(s_obj, ring_ts, n_sides, expand_factor=1.7)
 
         strings_info.append({
             "obj": s_obj,
@@ -675,6 +707,7 @@ def _build_viol_fittings(
             "idle_rgb": idle_rgb,
             "p_br": p_br,
             "p_nut": p_nut,
+            "str_r": str_r,
         })
 
     # 7) Reusable Luminous Finger-Stop Nodes (4 jewel collars sliding/illuminating on stopped positions)
@@ -981,7 +1014,7 @@ def _animate_viol_instrument(
     total_frames: int,
     bow_pivot: bpy.types.Object | None = None,
 ) -> None:
-    """Animate string glow + lateral vibration, finger-stop jewel nodes, and optional floating bow."""
+    """Animate string glow + bowed StandingWaveEnvelope, finger-stop jewel nodes, and floating bow."""
     strings = inst_data["strings"]
     stop_nodes = inst_data["stop_nodes"]
     open_steps = [s["open_step"] for s in strings]
@@ -1005,8 +1038,6 @@ def _animate_viol_instrument(
         obj.color = (*idle_rgb, 0.04)
         obj.keyframe_insert(data_path="color", frame=1)
         obj.scale = (1.0, 1.0, 1.0)
-        obj.keyframe_insert(data_path="scale", index=0, frame=1)
-        obj.keyframe_insert(data_path="scale", index=1, frame=1)
         kb.value = 0.0
         kb.keyframe_insert(data_path="value", frame=1)
 
@@ -1020,16 +1051,11 @@ def _animate_viol_instrument(
             next_f0 = common.sec_to_frame(evts[i + 1]["start_s"], fps) if i + 1 < len(evts) else total_frames + 10
             rgb = common.vivid_53edo_color(ev["step"])
             peak_alpha = min(0.84, 0.62 + 0.22 * ev["vel"])
-            swell_scale = 1.0 + 0.38 * peak_alpha
 
             if f0 > 2:
                 f_pre = f0 - 1
                 obj.color = (*idle_rgb, 0.04)
                 obj.keyframe_insert(data_path="color", frame=f_pre)
-                obj.scale[0] = 1.0
-                obj.scale[1] = 1.0
-                obj.keyframe_insert(data_path="scale", index=0, frame=f_pre)
-                obj.keyframe_insert(data_path="scale", index=1, frame=f_pre)
                 kb.value = 0.0
                 kb.keyframe_insert(data_path="value", frame=f_pre)
                 const_frames.add(f_pre)
@@ -1037,10 +1063,6 @@ def _animate_viol_instrument(
             # Sustain arc while bowed
             obj.color = (*rgb, peak_alpha)
             obj.keyframe_insert(data_path="color", frame=f0)
-            obj.scale[0] = swell_scale
-            obj.scale[1] = swell_scale
-            obj.keyframe_insert(data_path="scale", index=0, frame=f0)
-            obj.keyframe_insert(data_path="scale", index=1, frame=f0)
 
             hold_end = min(f_end, next_f0 - 2)
             if hold_end > f0:
@@ -1050,37 +1072,33 @@ def _animate_viol_instrument(
                     obj.keyframe_insert(data_path="color", frame=mid_f)
                 obj.color = (*rgb, peak_alpha * 0.80)
                 obj.keyframe_insert(data_path="color", frame=hold_end)
-                obj.scale[0] = 1.0 + 0.28 * peak_alpha
-                obj.scale[1] = 1.0 + 0.28 * peak_alpha
-                obj.keyframe_insert(data_path="scale", index=0, frame=hold_end)
-                obj.keyframe_insert(data_path="scale", index=1, frame=hold_end)
 
             if hold_end >= f_end and f_end < total_frames:
                 f_rel = min(total_frames, f_end + 2)
                 obj.color = (*idle_rgb, 0.04)
                 obj.keyframe_insert(data_path="color", frame=f_rel)
-                obj.scale[0] = 1.0
-                obj.scale[1] = 1.0
-                obj.keyframe_insert(data_path="scale", index=0, frame=f_rel)
-                obj.keyframe_insert(data_path="scale", index=1, frame=f_rel)
                 const_frames.add(f_rel)
 
-            # Bowed lateral vibration (continuous high-frequency oscillation across sustained note)
+            # Smooth bowed StandingWaveEnvelope breathing with bow stroke envelope sin(pi * u)^0.5
             vib_end = min(f_end, next_f0 - 2, total_frames)
-            vel_amp = 0.65 + 0.45 * ev["vel"]
-            for k in range(0, vib_end - f0 + 1, 1):
+            vel_amp = 0.85 + 0.30 * ev["vel"]
+            n_span = max(2, vib_end - f0 + 2)
+            for k in range(0, vib_end - f0 + 1, 2):
                 f_v = f0 + k
-                env = math.sin(math.pi * min(1.0, (k + 1) / float(max(2, vib_end - f0 + 1)))) ** 0.4
-                sign = 1.0 if (k % 2 == 0) else -1.0
-                kb.value = vel_amp * env * sign
+                u = (k + 1) / float(n_span)
+                env = math.sin(math.pi * max(0.0, min(1.0, u))) ** 0.5
+                kb.value = vel_amp * env
                 kb.keyframe_insert(data_path="value", frame=f_v)
+            if (vib_end - f0) % 2 != 0:
+                u_end = (vib_end - f0 + 1) / float(n_span)
+                kb.value = vel_amp * (math.sin(math.pi * max(0.0, min(1.0, u_end))) ** 0.5)
+                kb.keyframe_insert(data_path="value", frame=vib_end)
             if vib_end + 1 < next_f0:
                 kb.value = 0.0
                 kb.keyframe_insert(data_path="value", frame=min(total_frames, vib_end + 1))
 
         common.set_constant_segment(obj, "color", -1, const_frames)
-        common.set_constant_segment(obj, "scale", 0, const_frames)
-        common.set_constant_segment(obj, "scale", 1, const_frames)
+        _clamp_shape_key_handles(obj)
 
     # 2) Animate 4 reusable finger-stop jewel nodes along the stopped fingerboard position
     node_free_frame = [1] * len(stop_nodes)
@@ -1142,19 +1160,48 @@ def _animate_viol_instrument(
         common.set_constant_segment(nd, "scale", -1, node_const[ni])
         common.set_constant_segment(nd, "color", -1, node_const[ni])
 
-    # 3) Animate Floating Pernambuco & Horsehair Bow sweeping right/left across notes
+    # 3) Animate Floating Pernambuco & Horsehair Bow riding cleanly in contact with the active string plane
     if bow_pivot is not None:
-        # Bow sits just above the cello strings in the bowing zone (between bridge & fingerboard end)
         bow_z = bridge_z + 0.058
-        # Cello archtop + bridge string plane at bowing zone is ~ y_br = -0.132
-        bow_y = strings[1]["p_br"].lerp(strings[1]["p_nut"], 0.09).y - 0.005
+        u_bow = (bow_z - bridge_z) / max(1e-6, scale_len)
+        p_bow_str = [s["p_br"].lerp(s["p_nut"], u_bow) for s in strings]
 
-        bow_pivot.location = (0.04, bow_y - 0.025, bow_z)
-        bow_pivot.rotation_euler = (math.radians(-4.0), math.radians(5.0), 0.0)
-        bow_pivot.keyframe_insert(data_path="location", frame=1)
-        bow_pivot.keyframe_insert(data_path="rotation_euler", frame=1)
+        def _bow_contact_and_rot_z(s_indices: list[int]) -> tuple[Vector, float, float]:
+            uniq = sorted(set(s_indices))
+            if len(uniq) >= 2:
+                p_lo = p_bow_str[uniq[0]]
+                p_hi = p_bow_str[uniq[-1]]
+                rot_z = math.atan2(p_hi.y - p_lo.y, p_hi.x - p_lo.x)
+                p_mid = 0.5 * (p_lo + p_hi)
+                for mid_i in range(uniq[0] + 1, uniq[-1]):
+                    pm = p_bow_str[mid_i]
+                    frac_x = (pm.x - p_lo.x) / max(1e-6, p_hi.x - p_lo.x)
+                    y_line = p_lo.y + frac_x * (p_hi.y - p_lo.y)
+                    if pm.y < y_line:
+                        p_mid = Vector((p_mid.x, p_mid.y + (pm.y - y_line), p_mid.z))
+                avg_r = 0.5 * (strings[uniq[0]]["str_r"] + strings[uniq[-1]]["str_r"])
+            else:
+                si = uniq[0]
+                p_mid = p_bow_str[si]
+                if si == 0:
+                    rot_z = 0.75 * math.atan2(p_bow_str[1].y - p_bow_str[0].y, p_bow_str[1].x - p_bow_str[0].x)
+                elif si == len(p_bow_str) - 1:
+                    rot_z = 0.75 * math.atan2(p_bow_str[-1].y - p_bow_str[-2].y, p_bow_str[-1].x - p_bow_str[-2].x)
+                else:
+                    rot_z = math.atan2(p_bow_str[si + 1].y - p_bow_str[si - 1].y, p_bow_str[si + 1].x - p_bow_str[si - 1].x)
+                avg_r = strings[si]["str_r"]
+            return p_mid, rot_z, avg_r
 
-        # Group simultaneous double-stops within 0.25s into single bow strokes
+        def _pose_bow(p_mid: Vector, avg_r: float, tilt_x: float, tilt_y: float, rot_z: float, stroke_off: float, clearance: float = 0.0) -> None:
+            rot_m = mathutils.Euler((tilt_x, tilt_y, rot_z), "XYZ").to_matrix()
+            bow_x_dir = rot_m @ Vector((1.0, 0.0, 0.0))
+            bow_y_out = rot_m @ Vector((0.0, -1.0, 0.0))
+            # Horsehair ribbon thickness is 1.6mm centered at local y=0 -> +0.85mm offset seats hair cleanly on string face
+            p_contact = p_mid + bow_y_out * (avg_r + 0.00085 + clearance)
+            bow_pivot.location = p_contact + bow_x_dir * stroke_off
+            bow_pivot.rotation_euler = (tilt_x, tilt_y, rot_z)
+
+        # Group simultaneous double-stops within 0.28s into single bow strokes
         strokes: list[dict[str, Any]] = []
         for n in sorted(notes, key=lambda x: x["start_s"]):
             s_idx = _pick_string_index(n["step"], open_steps)
@@ -1168,37 +1215,40 @@ def _animate_viol_instrument(
                     "s_indices": [s_idx],
                 })
 
+        if strokes:
+            p_mid0, rz0, r0 = _bow_contact_and_rot_z(strokes[0]["s_indices"])
+            _pose_bow(p_mid0, r0, math.radians(-2.0), math.radians(2.5), rz0, -0.16, clearance=0.008)
+        else:
+            p_mid0, rz0, r0 = _bow_contact_and_rot_z([1, 2])
+            _pose_bow(p_mid0, r0, 0.0, 0.0, rz0, 0.0, clearance=0.008)
+        bow_pivot.keyframe_insert(data_path="location", frame=1)
+        bow_pivot.keyframe_insert(data_path="rotation_euler", frame=1)
+
         for idx, st in enumerate(strokes):
             f0 = common.sec_to_frame(st["start_s"], fps)
             f1 = min(total_frames, common.sec_to_frame(st["end_s"], fps))
-            # Down-bow (even idx): sweep left->right (+X); Up-bow (odd idx): sweep right->left (-X)
-            x_start, x_end = (-0.16, 0.17) if (idx % 2 == 0) else (0.17, -0.16)
-            avg_s = sum(st["s_indices"]) / float(len(st["s_indices"]))
-            # Roll/angle around Y tilts bow onto the active string pair (C-G vs G-D vs D-A)
-            tilt_y = math.radians((avg_s - 1.5) * -10.5)
-            # Subtle yaw around Z for expressive bow draw
-            yaw_z = math.radians(3.5 if (idx % 2 == 0) else -3.5)
+            # Down-bow (even idx): sweep frog->tip (-0.16 -> +0.17); Up-bow (odd idx): (+0.17 -> -0.16)
+            s_start, s_end = (-0.16, 0.17) if (idx % 2 == 0) else (0.17, -0.16)
+            p_mid, arch_rz, avg_r = _bow_contact_and_rot_z(st["s_indices"])
+            tilt_y = math.radians(2.8 if (idx % 2 == 0) else -2.8)
+            yaw_delta = math.radians(1.5 if (idx % 2 == 0) else -1.5)
 
             if idx == 0 and f0 > 2:
-                bow_pivot.location = (x_start, bow_y - 0.022, bow_z)
-                bow_pivot.rotation_euler = (0.0, tilt_y, yaw_z)
+                _pose_bow(p_mid, avg_r, math.radians(-1.5), tilt_y, arch_rz + yaw_delta, s_start, clearance=0.004)
                 bow_pivot.keyframe_insert(data_path="location", frame=max(2, f0 - 2))
                 bow_pivot.keyframe_insert(data_path="rotation_euler", frame=max(2, f0 - 2))
 
-            bow_pivot.location = (x_start, bow_y, bow_z)
-            bow_pivot.rotation_euler = (math.radians(-2.0), tilt_y, yaw_z)
+            _pose_bow(p_mid, avg_r, math.radians(-2.0), tilt_y, arch_rz + yaw_delta, s_start)
             bow_pivot.keyframe_insert(data_path="location", frame=f0)
             bow_pivot.keyframe_insert(data_path="rotation_euler", frame=f0)
 
             mid_f = (f0 + f1) // 2
             if mid_f > f0:
-                bow_pivot.location = (0.5 * (x_start + x_end), bow_y + 0.002, bow_z - 0.004)
-                bow_pivot.rotation_euler = (0.0, tilt_y, 0.0)
+                _pose_bow(p_mid, avg_r, 0.0, tilt_y * 0.5, arch_rz, 0.5 * (s_start + s_end))
                 bow_pivot.keyframe_insert(data_path="location", frame=mid_f)
                 bow_pivot.keyframe_insert(data_path="rotation_euler", frame=mid_f)
 
-            bow_pivot.location = (x_end, bow_y, bow_z)
-            bow_pivot.rotation_euler = (math.radians(2.0), tilt_y, -yaw_z)
+            _pose_bow(p_mid, avg_r, math.radians(2.0), -tilt_y * 0.4, arch_rz - yaw_delta, s_end)
             bow_pivot.keyframe_insert(data_path="location", frame=f1)
             bow_pivot.keyframe_insert(data_path="rotation_euler", frame=f1)
 

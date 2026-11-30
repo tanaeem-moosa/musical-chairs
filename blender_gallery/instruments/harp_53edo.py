@@ -692,15 +692,44 @@ def build_harmonic_neck_and_pins(
     _make_mesh_obj(col, "HarpTuningAndBridgePins", bm_pins, mats["PolishedBrass"], smooth=True)
 
 
+def _add_standing_wave_envelope_key(
+    obj: bpy.types.Object,
+    ring_ts: list[float],
+    n_sides: int,
+    expand_factor: float = 1.8,
+) -> bpy.types.ShapeKey:
+    """Create StandingWaveEnvelope shape key expanding each ring radially around its centroid."""
+    if obj.data.shape_keys is None or "Basis" not in obj.data.shape_keys.key_blocks:
+        obj.shape_key_add(name="Basis", from_mix=False)
+    kb = obj.shape_key_add(name="StandingWaveEnvelope", from_mix=False)
+    kb.slider_min = 0.0
+    kb.slider_max = 1.6
+    kb.value = 0.0
+
+    verts = obj.data.vertices
+    for r_i, t in enumerate(ring_ts):
+        env = 0.0 if (t <= 0.0 or t >= 1.0) else math.sin(math.pi * t)
+        i0 = r_i * n_sides
+        i1 = i0 + n_sides
+        c = Vector((0.0, 0.0, 0.0))
+        for v_i in range(i0, i1):
+            c += verts[v_i].co
+        c /= float(n_sides)
+        scale_r = 1.0 + expand_factor * env
+        for v_i in range(i0, i1):
+            kb.data[v_i].co = c + (verts[v_i].co - c) * scale_r
+    return kb
+
+
 def build_strings(
     col: bpy.types.Collection,
     mats: dict[str, bpy.types.Material],
 ) -> dict[int, dict]:
-    """Create 138 individual 3D strings (steps -53..+84) with PluckX shape keys."""
+    """Create 138 individual 3D strings (steps -53..+84) with StandingWaveEnvelope shape keys."""
     luminous_mat = mats["LuminousElement"]
     strings_by_step: dict[int, dict] = {}
 
-    n_rings = 9  # 8 segments along string length for smooth lateral standing-wave bow
+    n_rings = 17  # 16 segments along string length for smooth sinusoidal motion-blur spindle
     n_sides = 8
 
     for idx in range(NUM_STRINGS):
@@ -743,17 +772,8 @@ def build_strings(
         rgb = color_for_53edo_step(step)
         obj.color = (rgb[0], rgb[1], rgb[2], 0.03)
 
-        # Shape key for lateral X standing-wave pluck vibration (pinned cleanly at both ends)
-        obj.shape_key_add(name="Basis", from_mix=False)
-        kb = obj.shape_key_add(name="PluckX", from_mix=False)
-        kb.slider_min = -1.5
-        kb.slider_max = 1.5
-        kb.value = 0.0
-        amp_x = 0.011 + 0.007 * (1.0 - frac)  # bass strings bow wider than short treble strings
-        for v_i, vert in enumerate(mesh.vertices):
-            ring_i = v_i // n_sides
-            t = ring_ts[ring_i]
-            kb.data[v_i].co.x = vert.co.x + amp_x * math.sin(math.pi * t)
+        # Radial motion-blur spindle shape key (both ends locked at 0, widest ~2.8x at t=0.5)
+        kb = _add_standing_wave_envelope_key(obj, ring_ts, n_sides, expand_factor=1.8)
 
         strings_by_step[step] = {
             "obj": obj,
@@ -799,13 +819,25 @@ def _set_constant_segment(obj_or_id, data_path: str, index: int, frames: set[int
                     kp.interpolation = "CONSTANT"
 
 
+def _clamp_shape_key_handles(obj: bpy.types.Object) -> None:
+    """Use AUTO_CLAMPED Bezier handles on shape key curves so envelopes never overshoot."""
+    sk = obj.data.shape_keys
+    if not sk or not sk.animation_data or not sk.animation_data.action:
+        return
+    for fc in sk.animation_data.action.fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation = "BEZIER"
+            kp.handle_left_type = "AUTO_CLAMPED"
+            kp.handle_right_type = "AUTO_CLAMPED"
+
+
 def animate_harp(
     timeline: dict,
     strings_by_step: dict[int, dict],
     beads: list[bpy.types.Object],
     pedal_objs: list[bpy.types.Object],
 ) -> None:
-    """Keyframe string glow spikes, damped X vibrations, pluck beads, and pedals."""
+    """Keyframe string glow spikes, StandingWaveEnvelope spindles, pluck beads, and pedals."""
     fps = timeline["fps"]
     total_frames = timeline["total_frames"]
     notes = timeline["notes"]
@@ -824,8 +856,6 @@ def animate_harp(
         obj.color[3] = 0.03
         obj.keyframe_insert(data_path="color", index=3, frame=1)
         obj.scale = (1.0, 1.0, 1.0)
-        obj.keyframe_insert(data_path="scale", index=0, frame=1)
-        obj.keyframe_insert(data_path="scale", index=1, frame=1)
         kb.value = 0.0
         kb.keyframe_insert(data_path="value", frame=1)
 
@@ -838,12 +868,13 @@ def animate_harp(
             decay_s = min(ev["dur_s"], 1.8)
             f_end = min(total_frames, sec_to_frame(ev["start_s"] + decay_s, fps))
             next_f0 = sec_to_frame(evts[i + 1]["start_s"], fps) if i + 1 < len(evts) else total_frames + 10
+            vel_amp = 0.85 + 0.30 * ev["vel"]
 
-            # Pre-onset rest / hold keyframe 1 frame before pluck so glow & pluck snap cleanly
+            # Pre-onset rest / hold keyframe 1 frame before pluck so glow & spindle snap cleanly
             if f0 > 2:
                 prev_f = f0 - 1
-                # Determine pre-onset alpha: 0.03 if previous note already finished, else smoothly clipped
                 pre_alpha = 0.03
+                pre_env = 0.0
                 if i > 0:
                     prev_ev = evts[i - 1]
                     prev_decay = min(prev_ev["dur_s"], 1.8)
@@ -851,68 +882,42 @@ def animate_harp(
                     if 0.0 < elapsed_prev < prev_decay:
                         u_prev = elapsed_prev / prev_decay
                         pre_alpha = 0.03 + 0.97 * max(0.0, 1.0 - (u_prev ** 2.5))
+                        prev_vel = 0.85 + 0.30 * prev_ev["vel"]
+                        pre_env = prev_vel * (max(0.0, 1.0 - u_prev) ** 1.6)
                 obj.color[3] = pre_alpha
                 obj.keyframe_insert(data_path="color", index=3, frame=prev_f)
                 const_frames.add(prev_f)
 
-                pre_sw = 1.0 + 0.85 * max(0.0, (pre_alpha - 0.03) / 0.97)
-                obj.scale[0] = pre_sw
-                obj.scale[1] = pre_sw
-                obj.keyframe_insert(data_path="scale", index=0, frame=prev_f)
-                obj.keyframe_insert(data_path="scale", index=1, frame=prev_f)
-
-                kb.value = 0.0
+                kb.value = pre_env
                 kb.keyframe_insert(data_path="value", frame=prev_f)
 
             # Onset spike
             peak_alpha = min(1.0, 0.85 + 0.20 * ev["vel"])
             obj.color[3] = peak_alpha
             obj.keyframe_insert(data_path="color", index=3, frame=f0)
-            peak_sw = 1.0 + 0.85 * ((peak_alpha - 0.03) / 0.97)
-            obj.scale[0] = peak_sw
-            obj.scale[1] = peak_sw
-            obj.keyframe_insert(data_path="scale", index=0, frame=f0)
-            obj.keyframe_insert(data_path="scale", index=1, frame=f0)
+            kb.value = vel_amp
+            kb.keyframe_insert(data_path="value", frame=f0)
 
-            # Sample lush sustain-then-decay glow curve up to min(f_end, next_f0 - 2)
+            # Sample lush sustain-then-decay glow & smooth spindle envelope up to min(f_end, next_f0 - 2)
             clip_end = min(f_end, next_f0 - 2)
             for f in range(f0 + 2, clip_end + 1, 2):
                 u = min(1.0, ((f - 1) / float(fps) - ev["start_s"]) / max(0.05, decay_s))
                 val = 0.03 + (peak_alpha - 0.03) * max(0.0, 1.0 - (u ** 2.5))
                 obj.color[3] = val
                 obj.keyframe_insert(data_path="color", index=3, frame=f)
-                sw = 1.0 + 0.85 * ((val - 0.03) / 0.97)
-                obj.scale[0] = sw
-                obj.scale[1] = sw
-                obj.keyframe_insert(data_path="scale", index=0, frame=f)
-                obj.keyframe_insert(data_path="scale", index=1, frame=f)
+
+                kb.value = vel_amp * (max(0.0, 1.0 - u) ** 1.6)
+                kb.keyframe_insert(data_path="value", frame=f)
 
             if clip_end >= f_end:
                 obj.color[3] = 0.03
                 obj.keyframe_insert(data_path="color", index=3, frame=f_end)
-                obj.scale[0] = 1.0
-                obj.scale[1] = 1.0
-                obj.keyframe_insert(data_path="scale", index=0, frame=f_end)
-                obj.keyframe_insert(data_path="scale", index=1, frame=f_end)
                 const_frames.add(f_end)
-
-            # Exponentially damped lateral X oscillation (lasts up to 1.5s on sustained chords)
-            vib_frames = min(36, max(8, int(round(min(ev["dur_s"], 1.5) * fps))))
-            vib_end = min(f0 + vib_frames, next_f0 - 2, total_frames)
-            vel_amp = 0.78 + 0.45 * ev["vel"]
-            for k in range(vib_end - f0 + 1):
-                f_v = f0 + k
-                damp = math.exp(-0.095 * k)
-                sign = 1.0 if (k % 2 == 0) else -1.0
-                kb.value = vel_amp * damp * sign
-                kb.keyframe_insert(data_path="value", frame=f_v)
-            if vib_end + 1 < next_f0:
                 kb.value = 0.0
-                kb.keyframe_insert(data_path="value", frame=min(total_frames, vib_end + 1))
+                kb.keyframe_insert(data_path="value", frame=f_end)
 
         _set_constant_segment(obj, "color", 3, const_frames)
-        _set_constant_segment(obj, "scale", 0, const_frames)
-        _set_constant_segment(obj, "scale", 1, const_frames)
+        _clamp_shape_key_handles(obj)
 
     # 2) Animate 8 reusable golden pluck beads gliding rapidly up played strings
     bead_free_frame = [1] * len(beads)
@@ -1060,9 +1065,9 @@ def build_instrument(
     )
 
 
-def build_scene() -> dict:
+def build_scene(taa_samples: int = 16) -> dict:
     """Build the complete Alexandrian 53-EDO Arch-Harp scene and return score timeline."""
-    scene = reset_scene(fps=24, res_x=1920, res_y=1080, taa_samples=16)
+    scene = reset_scene(fps=24, res_x=1920, res_y=1080, taa_samples=taa_samples)
     # Tame AgX exposure slightly so glossy wood & gold retain rich contrast without blowing out
     scene.view_settings.exposure = -0.22
 
@@ -1109,13 +1114,18 @@ def main() -> None:
     stills_only = "--stills-only" in argv
     render_vid = "--render-video" in argv
 
-    timeline = build_scene()
+    taa = 8 if render_vid else 16
+    timeline = build_scene(taa_samples=taa)
     save_blend(BLEND_PATH)
 
     if stills_only:
+        f_gliss = sec_to_frame(4.5, 24)
         frame_specs = [
             ("idle", 1),
-            ("glissando", sec_to_frame(4.5, 24)),
+            ("glissando", f_gliss),
+            ("glissando_f0", f_gliss),
+            ("glissando_f1", f_gliss + 1),
+            ("glissando_f2", f_gliss + 2),
             ("chord", sec_to_frame(11.4, 24)),
         ]
         rendered = render_diagnostic_stills(frame_specs, STILLS_DIR, "diag_harp")
