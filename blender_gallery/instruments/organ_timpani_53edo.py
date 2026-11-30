@@ -371,6 +371,245 @@ def build_53_organ_pipes(
     return pipes_by_pc
 
 
+def _slot_to_3tower_params(slot: int) -> tuple[float, float, float, float]:
+    """Return (x, pipe_len, radius, foot_height) for wide 4.8m x 5.0m 3-tower concert organ facade."""
+    if slot <= 8:
+        idx = slot
+        t = abs(idx - 4) / 4.0
+        x = -1.88 + (idx - 4) * 0.098
+        pipe_len = 3.32 - 0.38 * t
+        radius = 0.044 - 0.008 * t
+        foot_h = 0.24 + 0.06 * (1.0 - t)
+    elif slot <= 20:
+        u = (slot - 9) / 11.0
+        x = -1.32 + u * 0.74
+        pipe_len = 1.76 + 0.94 * (u**1.15)
+        radius = 0.025 + 0.004 * u
+        foot_h = 0.16 + 0.05 * u
+    elif slot <= 31:
+        idx = slot - 26
+        t = abs(idx) / 5.0
+        x = idx * 0.092
+        pipe_len = 3.64 - 0.62 * (t**0.9)
+        radius = 0.042 - 0.010 * t
+        foot_h = 0.28 - 0.06 * t
+    elif slot <= 43:
+        u = (43 - slot) / 11.0
+        x = 1.32 - u * 0.74
+        pipe_len = 1.76 + 0.94 * (u**1.15)
+        radius = 0.025 + 0.004 * u
+        foot_h = 0.16 + 0.05 * u
+    else:
+        idx = slot - 44
+        t = abs(idx - 4) / 4.0
+        x = 1.88 + (idx - 4) * 0.098
+        pipe_len = 3.32 - 0.38 * t
+        radius = 0.044 - 0.008 * t
+        foot_h = 0.24 + 0.06 * (1.0 - t)
+    return x, pipe_len, radius, foot_h
+
+
+def build_concert_3tower_case_and_pipes(
+    col: bpy.types.Collection,
+    mats: dict[str, bpy.types.Material],
+) -> dict[int, dict[str, Any]]:
+    """Build sleek modern walnut & brushed-brass 3-tower Concert Hall Organ (4.8m wide x 5.0m tall)."""
+    bm_rose = bmesh.new()
+    bm_mahog = bmesh.new()
+    bm_gold = bmesh.new()
+    bm_ivory = bmesh.new()
+    bm_ebony = bmesh.new()
+
+    # 1) Broad stepped DarkRosewood lower acoustic plinth & windchest case (width = 4.72m)
+    _add_box(bm_rose, (0.0, 0.42, PEDESTAL_Z + 0.035), (4.76, 0.56, 0.070))
+    _add_box(bm_gold, (0.0, 0.42, PEDESTAL_Z + 0.074), (4.78, 0.57, 0.014))
+    _add_box(bm_rose, (0.0, 0.43, PEDESTAL_Z + 0.60), (4.66, 0.46, 1.04))
+
+    # Slatted modern WarmMahogany vertical acoustic panels & brass divider ribs on lower wings
+    for sx in (-1.0, 1.0):
+        for k in range(11):
+            rx = sx * (0.64 + k * 0.155)
+            _add_box(bm_mahog, (rx, 0.195, PEDESTAL_Z + 0.60), (0.085, 0.024, 0.84))
+            if k % 3 == 0:
+                _add_box(bm_gold, (rx + sx * 0.078, 0.190, PEDESTAL_Z + 0.60), (0.012, 0.028, 0.88))
+        # Outer flank walnut panels
+        _add_box(bm_mahog, (sx * 2.335, 0.43, PEDESTAL_Z + 0.60), (0.024, 0.36, 0.88))
+
+    # Wide cantilevered upper windchest cornice (z = 1.18 .. 1.28)
+    _add_box(bm_rose, (0.0, 0.38, 1.21), (4.74, 0.48, 0.065))
+    _add_box(bm_gold, (0.0, 0.38, 1.175), (4.78, 0.50, 0.016))
+    _add_box(bm_rose, (0.0, 0.37, 1.255), (4.80, 0.51, 0.044))
+    _add_box(bm_gold, (0.0, 0.37, 1.280), (4.82, 0.52, 0.014))
+
+    # 2) Twin-manual concert console & 17-key pedalboard centered at x=0
+    _add_box(bm_rose, (0.0, 0.07, 0.86), (1.06, 0.28, 0.040))
+    _add_box(bm_gold, (0.0, -0.072, 0.86), (1.07, 0.012, 0.026))
+    for sx in (-1.0, 1.0):
+        _add_box(bm_rose, (sx * 0.51, 0.07, 0.95), (0.044, 0.28, 0.16))
+        _add_box(bm_mahog, (sx * 0.44, 0.11, 0.96), (0.075, 0.16, 0.14))
+        _add_cylinder(
+            bm_gold,
+            Vector((sx * 0.44, 0.20, 0.64)),
+            Vector((sx * 0.44, -0.03, 0.85)),
+            0.018,
+            0.014,
+            segments=10,
+        )
+    n_nat = 29
+    key_span = 0.72
+    kw = key_span / n_nat
+    for mz, my in ((0.895, -0.01), (0.948, 0.075)):
+        _add_box(bm_mahog, (0.0, my + 0.01, mz - 0.014), (0.76, 0.11, 0.014))
+        for k in range(n_nat):
+            kx = -key_span * 0.5 + (k + 0.5) * kw
+            _add_box(bm_ivory, (kx, my - 0.01, mz), (kw * 0.86, 0.085, 0.012))
+            if k % 7 not in (2, 6) and k < n_nat - 1:
+                _add_box(bm_ebony, (kx + kw * 0.5, my + 0.012, mz + 0.008), (kw * 0.54, 0.052, 0.011))
+    _add_box(bm_mahog, (0.0, 0.145, 1.08), (0.64, 0.016, 0.14), rot_euler=(math.radians(-18.0), 0.0, 0.0))
+    _add_box(bm_gold, (0.0, 0.115, 1.02), (0.66, 0.032, 0.012))
+    _add_box(bm_rose, (0.0, 0.01, PEDESTAL_Z + 0.012), (0.90, 0.28, 0.024))
+    for p in range(17):
+        px = -0.38 + p * (0.76 / 16.0)
+        bm_target = bm_ebony if (p % 7) in (1, 3, 5) else bm_mahog
+        _add_box(bm_target, (px, 0.0, PEDESTAL_Z + 0.034), (0.022, 0.24, 0.018))
+
+    # 3) Sleek Tower Pilasters, Backboards & Crown Cornices (Outer Bass Towers Z=4.74m, Center Spire Z=5.06m)
+    # Outer left/right bass towers (x around +/-1.88, span ~0.98m)
+    for sx in (-1.0, 1.0):
+        tx = sx * 1.88
+        _add_box(bm_rose, (tx, 0.45, 2.98), (0.98, 0.26, 3.40))
+        _add_box(bm_mahog, (tx, 0.34, 2.98), (0.86, 0.02, 3.30))
+        # Flanking pilasters
+        for px in (tx - 0.50, tx + 0.50):
+            _add_box(bm_rose, (px, 0.34, 2.98), (0.075, 0.34, 3.42))
+            _add_box(bm_gold, (px, 0.17, 2.98), (0.018, 0.018, 3.42))
+        # Stepped modern tower cornice cap
+        _add_box(bm_rose, (tx, 0.35, 4.70), (1.12, 0.42, 0.085))
+        _add_box(bm_gold, (tx, 0.35, 4.65), (1.14, 0.44, 0.020))
+        _add_box(bm_gold, (tx, 0.35, 4.75), (1.16, 0.45, 0.024))
+        # Connecting mid-flat backwall & brass stay rail
+        fx = sx * 0.95
+        _add_box(bm_rose, (fx, 0.46, 2.40), (0.88, 0.22, 2.24))
+        _add_box(bm_mahog, (fx, 0.36, 2.38), (0.80, 0.02, 2.12))
+        _add_cylinder(
+            bm_gold,
+            Vector((sx * 1.38, 0.25, 2.95)),
+            Vector((sx * 0.53, 0.25, 3.60)),
+            0.011,
+            0.011,
+            segments=10,
+        )
+        _add_cylinder(
+            bm_gold,
+            Vector((sx * 1.38, 0.24, 2.15)),
+            Vector((sx * 0.53, 0.24, 2.45)),
+            0.008,
+            0.008,
+            segments=8,
+        )
+        # Brass stay rails on outer towers
+        _add_cylinder(
+            bm_gold,
+            Vector((tx - 0.48, 0.23, 2.65)),
+            Vector((tx + 0.48, 0.23, 2.65)),
+            0.009,
+            0.009,
+            segments=8,
+        )
+        _add_cylinder(
+            bm_gold,
+            Vector((tx - 0.48, 0.23, 3.75)),
+            Vector((tx + 0.48, 0.23, 3.75)),
+            0.009,
+            0.009,
+            segments=8,
+        )
+
+    # Center Spire Tower (x in [-0.52, +0.52], crown at Z=5.06m)
+    _add_box(bm_rose, (0.0, 0.44, 3.12), (1.02, 0.28, 3.68))
+    _add_box(bm_mahog, (0.0, 0.32, 3.12), (0.90, 0.02, 3.58))
+    for px in (-0.53, 0.53):
+        _add_box(bm_rose, (px, 0.33, 3.14), (0.082, 0.36, 3.72))
+        _add_box(bm_gold, (px, 0.15, 3.14), (0.020, 0.018, 3.72))
+    # Modern stepped architectural crown on center tower
+    _add_box(bm_rose, (0.0, 0.34, 4.98), (1.20, 0.44, 0.095))
+    _add_box(bm_gold, (0.0, 0.34, 4.93), (1.22, 0.46, 0.020))
+    _add_box(bm_gold, (0.0, 0.34, 5.04), (1.24, 0.48, 0.028))
+    _add_cylinder(bm_gold, Vector((-0.51, 0.22, 2.85)), Vector((0.51, 0.22, 2.85)), 0.010, 0.010, segments=8)
+    _add_cylinder(bm_gold, Vector((-0.51, 0.22, 4.02)), Vector((0.51, 0.22, 4.02)), 0.010, 0.010, segments=8)
+
+    _make_mesh_obj(col, "OrganCaseRosewood", bm_rose, mats["DarkRosewood"], smooth=False, bevel_w=0.004)
+    _make_mesh_obj(col, "OrganCaseMahogany", bm_mahog, mats["WarmMahogany"], smooth=False, bevel_w=0.003)
+    _make_mesh_obj(col, "OrganCaseGoldTrim", bm_gold, mats["BrushedGold"], smooth=True)
+    _make_mesh_obj(col, "OrganConsoleIvory", bm_ivory, mats["IvoryKey"], smooth=False, bevel_w=0.001)
+    _make_mesh_obj(col, "OrganConsoleEbony", bm_ebony, mats["GlossEbony"], smooth=False, bevel_w=0.001)
+
+    # 4) 53 Graduated Facade Pipes across 3 Towers & 2 Sweeping Flats
+    bm_gold_pipes = bmesh.new()
+    bm_pewter_pipes = bmesh.new()
+    pipes_by_pc: dict[int, dict[str, Any]] = {}
+    z_base = 1.28
+    y_pipe = 0.285
+
+    for pc in range(NUM_PIPES):
+        slot = _slot_for_pitch_class(pc)
+        x, pipe_len, radius, foot_h = _slot_to_3tower_params(slot)
+        use_gold = (slot % 2 == 0)
+        bm_body = bm_gold_pipes if use_gold else bm_pewter_pipes
+
+        p_bot = Vector((x, y_pipe, z_base))
+        p_mouth = Vector((x, y_pipe, z_base + foot_h))
+        p_top = Vector((x, y_pipe, z_base + pipe_len))
+        p_cap = Vector((x, y_pipe, z_base + pipe_len + radius * 1.4))
+
+        _add_cylinder(bm_body, p_bot, p_mouth, radius * 0.40, radius, segments=12)
+        _add_cylinder(bm_body, p_mouth, p_top, radius, radius, segments=12)
+        _add_cylinder(bm_body, p_top, p_cap, radius * 1.04, radius * 0.14, segments=12)
+
+        bm_lum = bmesh.new()
+        mouth_h = max(0.032, radius * 1.55)
+        _add_box(
+            bm_lum,
+            (x, y_pipe - radius * 0.88, z_base + foot_h + mouth_h * 0.55),
+            (radius * 1.20, radius * 0.34, mouth_h),
+        )
+        ring_z = z_base + pipe_len - 0.045
+        ring_r = radius * 1.08
+        minor_r = max(0.0055, radius * 0.20)
+        n_maj, n_min = 14, 6
+        rings: list[list[bmesh.types.BMVert]] = []
+        for i in range(n_maj):
+            ang = 2.0 * math.pi * i / n_maj
+            ca, sa = math.cos(ang), math.sin(ang)
+            r_verts = []
+            for j in range(n_min):
+                phi = 2.0 * math.pi * j / n_min
+                rr = ring_r + minor_r * math.cos(phi)
+                zz = ring_z + minor_r * math.sin(phi)
+                r_verts.append(bm_lum.verts.new((x + rr * ca, y_pipe + rr * sa, zz)))
+            rings.append(r_verts)
+        for i in range(n_maj):
+            inext = (i + 1) % n_maj
+            for j in range(n_min):
+                jnext = (j + 1) % n_min
+                bm_lum.faces.new((rings[i][j], rings[inext][j], rings[inext][jnext], rings[i][jnext]))
+
+        lum_obj = _make_mesh_obj(col, f"OrganPipeGlow_{pc:02d}", bm_lum, mats["LuminousElement"], smooth=True)
+        rgb = common.vivid_53edo_color(pc)
+        idle_dark = (rgb[0] * 0.18, rgb[1] * 0.18, rgb[2] * 0.18, 0.02)
+        lum_obj.color = idle_dark
+
+        pipes_by_pc[pc] = {
+            "obj": lum_obj,
+            "rgb": rgb,
+            "idle_rgba": idle_dark,
+        }
+
+    _make_mesh_obj(col, "OrganPipesGold", bm_gold_pipes, mats["BrushedGold"], smooth=True)
+    _make_mesh_obj(col, "OrganPipesPewter", bm_pewter_pipes, mats["PewterMetal"], smooth=True)
+    return pipes_by_pc
+
+
 def build_4_copper_timpani(
     col: bpy.types.Collection,
     mats: dict[str, bpy.types.Material],
@@ -691,6 +930,8 @@ def animate_organ_and_timpani(
         common.set_constant_segment(obj, "color", 3, const_frames)
 
     # 2) Animate 4 Concert Timpani (mallet strikes, drumhead dip, luminous ripple rings)
+    if not timpani_list:
+        return
     drum_events: list[list[dict[str, Any]]] = [[] for _ in timpani_list]
     for ev in timpani_notes:
         d_idx = _drum_index_for_step(int(ev["step"]))
@@ -789,14 +1030,23 @@ def build_instrument(
     anchor_location: tuple[float, float, float] = (0.0, 0.0, 0.0),
     anchor_rotation_z_deg: float = 0.0,
     anchor_scale: float = 1.0,
+    facade_style: str = "chamber",
+    include_organ: bool = True,
+    include_timpani: bool = True,
 ) -> bpy.types.Object:
     """Build and animate the 53-Rank Pipe Organ & 4 Copper Timpani inside collection_name mounted to anchor."""
     col = bpy.data.collections.new(collection_name)
     bpy.context.scene.collection.children.link(col)
 
-    build_organ_case_and_console(col, mats)
-    pipes_by_pc = build_53_organ_pipes(col, mats)
-    timpani_list = build_4_copper_timpani(col, mats)
+    pipes_by_pc: dict[int, dict[str, Any]] = {}
+    if include_organ:
+        if facade_style == "concert_3tower":
+            pipes_by_pc = build_concert_3tower_case_and_pipes(col, mats)
+        else:
+            build_organ_case_and_console(col, mats)
+            pipes_by_pc = build_53_organ_pipes(col, mats)
+
+    timpani_list = build_4_copper_timpani(col, mats) if include_timpani else []
 
     animate_organ_and_timpani(timeline, pipes_by_pc, timpani_list)
     return common.parent_collection_to_anchor(
