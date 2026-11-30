@@ -1011,13 +1011,17 @@ def _animate_clock(
                         vh_angles[vi] = target_ang
                         vh_last_kf[vi] = f_settle
             elif vh_active[vi]:
-                # Smoothly retract unused hand back inside central brass hub
+                # Smoothly retract unused hand back inside central brass hub while locking angle
                 f_hold = max(vh_last_kf[vi] + 1, f0 - 2)
                 f_settle = min(total_frames, max(f_hold + 1, f0 + 2))
                 if f_hold <= total_frames:
+                    piv.rotation_euler[1] = vh_angles[vi]
                     piv.scale = (1.0, 1.0, 1.0)
+                    piv.keyframe_insert(data_path="rotation_euler", index=1, frame=f_hold)
                     piv.keyframe_insert(data_path="scale", frame=f_hold)
+                piv.rotation_euler[1] = vh_angles[vi]
                 piv.scale = (0.0, 0.0, 0.0)
+                piv.keyframe_insert(data_path="rotation_euler", index=1, frame=f_settle)
                 piv.keyframe_insert(data_path="scale", frame=f_settle)
                 vh_active[vi] = False
                 vh_last_kf[vi] = f_settle
