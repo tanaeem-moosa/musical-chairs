@@ -37,9 +37,10 @@ def make_score(
     bpm: float,
     tracks: List[Dict],
     tail_seconds: float = 1.5,
+    extra: Optional[Dict] = None,
 ) -> Path:
     SCORES_DIR.mkdir(parents=True, exist_ok=True)
-    payload = {
+    payload: Dict = {
         "title": title,
         "description": description,
         "sample_rate": 48000,
@@ -49,6 +50,8 @@ def make_score(
         "tempo": [{"beat": 0.0, "bpm": bpm}],
         "tracks": tracks,
     }
+    if extra:
+        payload.update(extra)
     path = SCORES_DIR / f"{stem}.json"
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return path
@@ -361,11 +364,95 @@ def build_08_herald_oracle() -> Path:
     )
 
 
+def build_09_harmonic_clock() -> Path:
+    # ~15.5s at 96 BPM (0.625s/beat):
+    # I (0.0-8.0b): Prime-ratio landmark walk over sustained C tonic
+    # II (8.6-17.6b): Geometric 53-EDO chord polygons (4:5:6, 10:12:15, 4:5:6:7, 11/13-limit star)
+    # III (18.2-24.8b): Syntonic comma twist k = 0 -> +1 -> +2 -> 0 + home resolution
+    bpm = 96.0
+    harp_notes: List[Dict] = []
+    piano_notes: List[Dict] = []
+    celesta_notes: List[Dict] = []
+
+    # I. Prime-ratio landmark walk (0.0..5.2s)
+    landmarks = [0, 9, 14, 17, 22, 24, 31, 37, 43, 48, 53]
+    piano_notes.append(note(0.0, 8.0, -53, 0.72))  # Low tonic C anchor
+    for idx, st in enumerate(landmarks):
+        b = 0.35 + idx * 0.68
+        harp_notes.append(note(b, 0.72, st, 0.78 if st in (0, 17, 24, 31, 37, 43, 53) else 0.70))
+        celesta_notes.append(note(b, 0.56, st, 0.52))
+
+    # II. Geometric chord polygons (5.4..11.2s)
+    polygons = [
+        (8.6, 2.0, [0, 17, 31], 0.80),                 # 4:5:6 Just Major triad
+        (11.0, 1.9, [0, 14, 31], 0.78),                # 10:12:15 Just Minor triad
+        (13.2, 2.0, [0, 17, 31, 43], 0.82),            # 4:5:6:7 Septimal 7th quad
+        (15.6, 2.2, [0, 17, 24, 31, 37, 43], 0.84),    # 11/13-Limit Harmonic Star
+    ]
+    for b, d, steps, vel in polygons:
+        piano_notes.append(note(b, d, steps[0] - OCT, vel * 0.88))
+        for j, st in enumerate(steps):
+            harp_notes.append(note(b + j * 0.04, d - j * 0.04, st, vel))
+            celesta_notes.append(note(b + j * 0.06, d * 0.75, st + OCT, vel * 0.62))
+
+    # III. Syntonic comma twist k = 0 -> +1 -> +2 -> 0 (11.4..15.4s)
+    comma_triads = [
+        (18.2, 1.7, [1, 18, 32], 0.80),               # k = +1 (+22.6c)
+        (20.1, 1.7, [2, 19, 33], 0.82),               # k = +2 (+45.3c)
+        (22.0, 2.8, [0, 17, 31, 53], 0.86),           # k = 0 Home Resolution
+    ]
+    for b, d, steps, vel in comma_triads:
+        piano_notes.append(note(b, d, steps[0] - OCT, vel * 0.90))
+        for j, st in enumerate(steps):
+            harp_notes.append(note(b + j * 0.05, d - j * 0.05, st, vel))
+            celesta_notes.append(note(b + j * 0.07, d * 0.80, st + OCT, vel * 0.68))
+
+    comma_events = [
+        {"beat": 0.0, "k": 0, "label": "PRIME RATIO LANDMARKS (k=0)"},
+        {"beat": 8.6, "k": 0, "label": "GEOMETRIC CHORD POLYGONS (k=0)"},
+        {"beat": 18.2, "k": 1, "label": "COMMA k=+1 (+22.6c)"},
+        {"beat": 20.1, "k": 2, "label": "COMMA k=+2 (+45.3c)"},
+        {"beat": 22.0, "k": 0, "label": "HOME RESOLUTION (k=0)"},
+    ]
+
+    return make_score(
+        "09_harmonic_clock_53edo",
+        "The Astrolabe of 53 — 3D Harmonic Ratio Clock",
+        "53-step horological astrolabe illuminating Just-Intonation landmarks, 3D chord polygons, and syntonic comma Vernier shifts.",
+        bpm,
+        [
+            {"id": "harp", "name": "53-EDO Arch-Harp", "instrument": "harp", "notes": harp_notes},
+            {"id": "piano", "name": "Bosanquet 53-EDO Piano", "instrument": "piano", "notes": piano_notes},
+            {"id": "celesta", "name": "Harmonic Celesta", "instrument": "celesta", "notes": celesta_notes},
+        ],
+        tail_seconds=1.35,
+        extra={"comma_events": comma_events},
+    )
+
+
 def main() -> None:
     import sys
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    if "--all" in sys.argv[1:]:
+    args = sys.argv[1:]
+    if "--only" in args:
+        idx = args.index("--only")
+        tag = args[idx + 1] if idx + 1 < len(args) else ""
+        lookup = {
+            "01": build_01_harp,
+            "02": build_02_guitar,
+            "03": build_03_piano_bosanquet,
+            "04": build_04_viol,
+            "05": build_05_sitar_shruti,
+            "06": build_06_winds_brass,
+            "07": build_07_organ_timpani,
+            "08": build_08_herald_oracle,
+            "09": build_09_harmonic_clock,
+        }
+        if tag not in lookup:
+            raise SystemExit(f"Unknown --only target {tag!r}; expected one of {sorted(lookup)}")
+        builders = [lookup[tag]]
+    elif "--all" in args:
         builders = [
             build_01_harp,
             build_02_guitar,
@@ -375,6 +462,7 @@ def main() -> None:
             build_06_winds_brass,
             build_07_organ_timpani,
             build_08_herald_oracle,
+            build_09_harmonic_clock,
         ]
     else:
         builders = [
