@@ -594,16 +594,32 @@ def render_video(
     tmp_frames_dir: str | Path,
     fps: int = 24,
     keep_frames: bool = False,
+    resume: bool = False,
+    poster_frac: float = 0.45,
 ) -> Path:
-    """Render JPEG Q96 sequence in EEVEE Next GPU, encode BT.709 TV-range WebM + MP4 + poster."""
+    """Render JPEG Q96 sequence in EEVEE Next GPU, encode BT.709 TV-range MP4 + WebM + poster."""
     scene = bpy.context.scene
     scene.frame_start = 1
     scene.frame_end = total_frames
 
+    digits = 5 if total_frames >= 10000 else 4
     frames_dir = Path(tmp_frames_dir)
-    if frames_dir.exists():
-        shutil.rmtree(frames_dir)
-    frames_dir.mkdir(parents=True, exist_ok=True)
+    if resume:
+        frames_dir.mkdir(parents=True, exist_ok=True)
+        for p in frames_dir.glob("frame_*.jpg"):
+            try:
+                if p.stat().st_size == 0:
+                    p.unlink()
+            except OSError:
+                pass
+        scene.render.use_overwrite = False
+        scene.render.use_placeholder = True
+    else:
+        if frames_dir.exists():
+            shutil.rmtree(frames_dir)
+        frames_dir.mkdir(parents=True, exist_ok=True)
+        scene.render.use_overwrite = True
+        scene.render.use_placeholder = False
 
     webm_path = Path(out_webm)
     webm_path.parent.mkdir(parents=True, exist_ok=True)
@@ -612,12 +628,12 @@ def render_video(
 
     scene.render.image_settings.file_format = "JPEG"
     scene.render.image_settings.quality = 96
-    scene.render.filepath = str(frames_dir / "frame_")
+    scene.render.filepath = str(frames_dir / f"frame_{'#' * digits}")
     bpy.ops.render.render(animation=True)
 
-    # Extract a crisp representative poster JPEG (~45% through timeline) before removing frames
-    rep_idx = max(1, min(total_frames, int(round(total_frames * 0.45))))
-    rep_frame = frames_dir / f"frame_{rep_idx:04d}.jpg"
+    # Extract a crisp representative poster JPEG before removing frames
+    rep_idx = max(1, min(total_frames, int(round(total_frames * poster_frac))))
+    rep_frame = frames_dir / f"frame_{rep_idx:0{digits}d}.jpg"
     if not rep_frame.exists():
         jpgs = sorted(frames_dir.glob("frame_*.jpg"))
         rep_frame = jpgs[len(jpgs) // 2] if jpgs else rep_frame
@@ -634,37 +650,7 @@ def render_video(
         "-color_primaries", "bt709",
         "-color_trc", "bt709",
     ]
-
-    cmd_webm = [
-        "ffmpeg",
-        "-y",
-        "-framerate",
-        str(fps),
-        "-i",
-        str(frames_dir / "frame_%04d.jpg"),
-        "-i",
-        str(wav_path),
-        "-c:v",
-        "libvpx-vp9",
-        "-crf",
-        "24",
-        "-b:v",
-        "0",
-        "-row-mt",
-        "1",
-        "-tile-columns",
-        "2",
-        "-vf",
-        bt709_vf,
-        *color_flags,
-        "-c:a",
-        "libopus",
-        "-b:a",
-        "192k",
-        "-shortest",
-        str(webm_path),
-    ]
-    subprocess.run(cmd_webm, check=True)
+    seq_pattern = str(frames_dir / f"frame_%0{digits}d.jpg")
 
     cmd_mp4 = [
         "ffmpeg",
@@ -672,7 +658,7 @@ def render_video(
         "-framerate",
         str(fps),
         "-i",
-        str(frames_dir / "frame_%04d.jpg"),
+        seq_pattern,
         "-i",
         str(wav_path),
         "-c:v",
@@ -698,6 +684,39 @@ def render_video(
         str(mp4_path),
     ]
     subprocess.run(cmd_mp4, check=True)
+
+    vp9_speed = ["-deadline", "good", "-cpu-used", "4"] if total_frames >= 10000 else []
+    cmd_webm = [
+        "ffmpeg",
+        "-y",
+        "-framerate",
+        str(fps),
+        "-i",
+        seq_pattern,
+        "-i",
+        str(wav_path),
+        "-c:v",
+        "libvpx-vp9",
+        "-crf",
+        "24",
+        "-b:v",
+        "0",
+        "-row-mt",
+        "1",
+        "-tile-columns",
+        "2",
+        *vp9_speed,
+        "-vf",
+        bt709_vf,
+        *color_flags,
+        "-c:a",
+        "libopus",
+        "-b:a",
+        "192k",
+        "-shortest",
+        str(webm_path),
+    ]
+    subprocess.run(cmd_webm, check=True)
 
     if not keep_frames and frames_dir.exists():
         shutil.rmtree(frames_dir)

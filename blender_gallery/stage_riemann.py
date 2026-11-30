@@ -38,6 +38,10 @@ WEBM_PATH = REPO_ROOT / "output" / "showcase_3d" / "riemann_10s_preview.webm"
 STILLS_DIR = REPO_ROOT / "output" / "showcase_3d"
 TMP_FRAMES_DIR = Path("/tmp/frames_riemann_10s")
 
+FULL_BLEND_PATH = REPO_ROOT / "output" / "showcase_3d" / "riemann_hypothesis_3d.blend"
+FULL_WEBM_PATH = REPO_ROOT / "output" / "showcase_3d" / "riemann_hypothesis_3d.webm"
+FULL_TMP_FRAMES_DIR = REPO_ROOT / "output" / "showcase_3d" / "_tmp_frames_riemann_full"
+
 STAGE_RADIUS = 8.40
 STAGE_TOP_Z = 0.09
 ORGAN_RISER_CENTER = (0.0, 5.10)
@@ -1241,6 +1245,31 @@ def _lift_height_frac_at_time(abs_t: float, windows: list[tuple[float, float]]) 
     return max(0.0, min(1.0, best))
 
 
+def _collect_transition_frames(
+    transition_spans_s: list[tuple[float, float]],
+    win_start_s: float,
+    win_dur_s: float,
+    fps: int,
+    total_frames: int,
+) -> list[int]:
+    """Build sparse frame list: endpoints + 2-frame sampling inside transition windows + hold shoulders."""
+    frames: set[int] = {1, total_frames}
+    win_end_s = win_start_s + win_dur_s
+    for t0, t1 in transition_spans_s:
+        if t1 < win_start_s or t0 > win_end_s:
+            continue
+        f_lo = max(1, min(total_frames, common.sec_to_frame(max(0.0, t0 - win_start_s), fps)))
+        f_hi = max(1, min(total_frames, common.sec_to_frame(min(win_dur_s, t1 - win_start_s), fps)))
+        if f_lo > 1:
+            frames.add(f_lo - 1)
+        for f in range(f_lo, f_hi + 1, 2):
+            frames.add(f)
+        frames.add(f_hi)
+        if f_hi < total_frames:
+            frames.add(f_hi + 1)
+    return sorted(frames)
+
+
 def _animate_stage_lift(
     anchor: bpy.types.Object,
     col_name: str,
@@ -1262,21 +1291,15 @@ def _animate_stage_lift(
     col = bpy.data.collections.get(col_name)
     child_meshes = [o for o in (col.objects if col else []) if o is not anchor and o.type == "MESH"]
 
-    sample_frames = sorted({1, total_frames, *range(1, total_frames + 1, 2)})
+    transitions: list[tuple[float, float]] = []
     for s0, s1 in windows:
-        for edge_t in (
-            s0 - LIFT_RISE_LEAD_S,
-            s0 - LIFT_ARRIVE_LEAD_S,
-            s1 + LIFT_DESCEND_DELAY_S,
-            s1 + LIFT_DESCEND_DELAY_S + LIFT_DESCEND_DUR_S,
-        ):
-            rel = edge_t - win_start_s
-            if 0.0 <= rel <= win_dur_s:
-                sample_frames.append(max(1, min(total_frames, common.sec_to_frame(rel, fps))))
-    sample_frames = sorted(set(sample_frames))
+        transitions.append((s0 - LIFT_RISE_LEAD_S, s0 - LIFT_ARRIVE_LEAD_S))
+        transitions.append((s1 + LIFT_DESCEND_DELAY_S, s1 + LIFT_DESCEND_DELAY_S + LIFT_DESCEND_DUR_S))
+    sample_frames = _collect_transition_frames(transitions, win_start_s, win_dur_s, fps, total_frames)
 
     prev_hidden: bool | None = None
     const_glow: set[int] = set()
+    const_z: set[int] = set()
     for fnum in sample_frames:
         abs_t = win_start_s + (fnum - 1) / float(fps)
         frac = _lift_height_frac_at_time(abs_t, windows)
@@ -1289,6 +1312,7 @@ def _animate_stage_lift(
         hatch_glow.keyframe_insert(data_path="color", frame=fnum)
         if not moving:
             const_glow.add(fnum)
+            const_z.add(fnum)
 
         hidden = frac <= 0.002
         if hidden != prev_hidden:
@@ -1299,6 +1323,8 @@ def _animate_stage_lift(
 
     if const_glow:
         common.set_constant_segment(hatch_glow, "color", 3, const_glow)
+    if const_z:
+        common.set_constant_segment(anchor, "location", 2, const_z)
 
     init_frac = _lift_height_frac_at_time(win_start_s, windows)
     anchor.location.z = z_down + init_frac * drop_m
@@ -1334,7 +1360,12 @@ def _animate_organ_awakening_lights(
                 best = max(best, 0.14 + 0.86 * (u * u * (3.0 - 2.0 * u)))
         return best
 
-    sample_frames = sorted({1, total_frames, *range(1, total_frames + 1, 2)})
+    transitions = []
+    for s0, s1 in windows:
+        transitions.append((s0 - 0.35, s0 + 0.35))
+        transitions.append((s1 + 0.4, s1 + 2.4))
+    sample_frames = _collect_transition_frames(transitions, win_start_s, win_dur_s, fps, total_frames)
+
     for fnum in sample_frames:
         abs_t = win_start_s + (fnum - 1) / float(fps)
         sc = _light_scale(abs_t)
@@ -1349,9 +1380,10 @@ def _verify_riemann_clearances(
     anchor_clock: bpy.types.Object,
     fps: int,
 ) -> None:
-    """Evaluate all ensembles at full UP pose (t=4.0s) and verify floor + elevated horizontal separation."""
+    """Evaluate all ensembles when every lift is raised (t=780s in full score, t=4s in clip) and check clearances."""
     scene = bpy.context.scene
-    check_f = min(scene.frame_end, common.sec_to_frame(4.0, fps))
+    check_sec = 780.0 if scene.frame_end > 1000 else 4.0
+    check_f = min(scene.frame_end, common.sec_to_frame(check_sec, fps))
     scene.frame_set(check_f)
     stage_mundi._verify_anchors_and_clearances(anchors)
 
@@ -1394,12 +1426,24 @@ def _setup_riemann_camera(total_frames: int) -> bpy.types.Object:
     def tf(frac: float) -> int:
         return max(1, min(total_frames, round(frac * (total_frames - 1)) + 1))
 
-    keyframes = [
-        (1, polar(13.5, 15.00, 3.00)),
-        (tf(0.32), polar(10.5, 14.90, 3.20)),
-        (tf(0.68), polar(5.5, 15.00, 3.45)),
-        (total_frames, polar(1.0, 15.20, 3.65)),
-    ]
+    if total_frames > 1000:
+        keyframes = [
+            (1, polar(13.5, 15.10, 3.05)),          # 0.00 Mvt I start
+            (tf(0.22), polar(6.0, 14.90, 3.30)),    # 0.22 End of Mvt I
+            (tf(0.45), polar(-7.5, 15.20, 3.60)),   # 0.45 Mvt II Critical Strip
+            (tf(0.65), polar(4.0, 14.90, 3.35)),    # 0.65 Mvt III Passacaglia/Climb
+            (tf(0.76), polar(11.5, 14.80, 3.10)),   # 0.76 Mvt IV.1 Herald awakening
+            (tf(0.85), polar(13.0, 15.00, 3.15)),   # 0.85 Mvt IV.3 Triumph of the Proof
+            (tf(0.91), polar(2.0, 15.10, 3.55)),    # 0.91 Triumph climax
+            (total_frames, polar(6.5, 15.60, 3.85)),# 1.00 Epilogue farewell
+        ]
+    else:
+        keyframes = [
+            (1, polar(13.5, 15.00, 3.00)),
+            (tf(0.32), polar(10.5, 14.90, 3.20)),
+            (tf(0.68), polar(5.5, 15.00, 3.45)),
+            (total_frames, polar(1.0, 15.20, 3.65)),
+        ]
 
     seen: set[int] = set()
     unique_kf: list[tuple[int, tuple[float, float, float]]] = []
@@ -1631,6 +1675,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--full", action="store_true", help="Render full 15-minute score timeline")
     parser.add_argument("--stills-only", action="store_true", help="Save .blend and render 4 diagnostic PNGs")
     parser.add_argument("--render-video", action="store_true", help="Render H.264 MP4, VP9 WebM, and poster JPEG")
+    parser.add_argument("--resume", action="store_true", help="Resume interrupted frame sequence render without wiping completed JPEGs")
     return parser.parse_args(argv)
 
 
@@ -1644,18 +1689,32 @@ def main() -> None:
     total_frames = int(timeline["total_frames"])
     fps = int(timeline["fps"])
 
-    common.save_blend(BLEND_PATH)
-    print(f"[stage_riemann] Saved {BLEND_PATH} (total_frames={total_frames}, fps={fps}, wav={wav_path})")
+    blend_path = FULL_BLEND_PATH if args.full else BLEND_PATH
+    webm_path = FULL_WEBM_PATH if args.full else WEBM_PATH
+    tmp_dir = FULL_TMP_FRAMES_DIR if args.full else TMP_FRAMES_DIR
+
+    common.save_blend(blend_path)
+    print(f"[stage_riemann] Saved {blend_path} (total_frames={total_frames}, fps={fps}, wav={wav_path})")
 
     if args.stills_only:
-        frame_specs = [
-            ("quiet_oracle", 1),
-            ("awakening", common.sec_to_frame(2.9, fps)),
-            ("triumph", common.sec_to_frame(5.5, fps)),
-            ("climax", common.sec_to_frame(8.5, fps)),
-        ]
+        if args.full:
+            frame_specs = [
+                ("mvt1_20s", common.sec_to_frame(20.0, fps)),
+                ("mvt3_560s", common.sec_to_frame(560.0, fps)),
+                ("triumph_785s", common.sec_to_frame(785.0, fps)),
+                ("epilogue_875s", common.sec_to_frame(875.0, fps)),
+            ]
+            prefix = "diag_riemann_full"
+        else:
+            frame_specs = [
+                ("quiet_oracle", 1),
+                ("awakening", common.sec_to_frame(2.9, fps)),
+                ("triumph", common.sec_to_frame(5.5, fps)),
+                ("climax", common.sec_to_frame(8.5, fps)),
+            ]
+            prefix = "diag_riemann"
         t0 = time.perf_counter()
-        rendered = common.render_diagnostic_stills(frame_specs, STILLS_DIR, "diag_riemann")
+        rendered = common.render_diagnostic_stills(frame_specs, STILLS_DIR, prefix)
         elapsed = time.perf_counter() - t0
         per_frame = elapsed / max(1, len(rendered))
         print(
@@ -1663,7 +1722,15 @@ def main() -> None:
             f"({per_frame:.2f}s/frame): {[str(p) for p in rendered]}"
         )
     elif args.render_video:
-        common.render_video(WEBM_PATH, wav_path, total_frames, TMP_FRAMES_DIR, fps=fps)
+        common.render_video(
+            webm_path,
+            wav_path,
+            total_frames,
+            tmp_dir,
+            fps=fps,
+            resume=args.resume,
+            poster_frac=(0.86 if args.full else 0.45),
+        )
 
 
 if __name__ == "__main__":
