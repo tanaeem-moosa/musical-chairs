@@ -525,17 +525,17 @@ def _build_clock_dial(
 
     _new_mesh_obj(col, "Astrolabe53_RadialNeedles", bm_needles, [mats["BrushedGold"]], smooth=True).parent = dial_root
 
-    # 6) Dual Articulated Horological Hands + Central Jewelled Hub (y=-0.036..-0.054)
+    # 6) Six Polyphonic Articulated Horological Hands (1 Root Hand + 5 Voice Hands) & Central Hub
     bm_hub = bmesh.new()
     bmesh.ops.create_cone(
         bm_hub,
         cap_ends=True,
         cap_tris=False,
         segments=24,
-        radius1=0.055,
-        radius2=0.036,
-        depth=0.078,
-        matrix=Matrix.Translation((0.0, -0.022, 0.0)) @ Matrix.Rotation(math.pi * 0.5, 4, "X"),
+        radius1=0.058,
+        radius2=0.038,
+        depth=0.086,
+        matrix=Matrix.Translation((0.0, -0.025, 0.0)) @ Matrix.Rotation(math.pi * 0.5, 4, "X"),
     )
     _new_mesh_obj(col, "Astrolabe53_CenterBoss", bm_hub, [mats["BrushedGold"]], smooth=True).parent = dial_root
 
@@ -555,26 +555,31 @@ def _build_clock_dial(
     )
     _new_mesh_obj(col, "Astrolabe53_RootHand", bm_rh, [mats["PolishedBrass"]], smooth=True).parent = root_hand_piv
 
-    # Lead Hand: slender luminous-tipped silver needle (y=-0.048)
-    lead_hand_piv = _new_empty(col, "Astrolabe53_LeadHandPivot", location=(0.0, -0.048, 0.0), parent=dial_root)
-    bm_lh = bmesh.new()
-    _add_cylinder_between(bm_lh, Vector((0.0, 0.0, -0.14)), Vector((0.0, 0.0, 0.57)), 0.0075, 0.0020, n_sides=10, mat_idx=0)
-    _new_mesh_obj(col, "Astrolabe53_LeadHand", bm_lh, [mats["SilverMetal"]], smooth=True).parent = lead_hand_piv
+    # 5 Slender Silver & Jewel-Tipped Polyphonic Voice Hands (y=-0.042..-0.053)
+    voice_hands: list[dict[str, Any]] = []
+    for v_i in range(5):
+        y_v = -0.042 - 0.0028 * v_i
+        v_piv = _new_empty(col, f"Astrolabe53_VoiceHandPivot_{v_i}", location=(0.0, y_v, 0.0), parent=dial_root)
+        bm_vh = bmesh.new()
+        _add_cylinder_between(bm_vh, Vector((0.0, 0.0, -0.05)), Vector((0.0, 0.0, 0.56)), 0.0068, 0.0018, n_sides=10, mat_idx=0)
+        _new_mesh_obj(col, f"Astrolabe53_VoiceHand_{v_i}", bm_vh, [mats["SilverMetal"]], smooth=True).parent = v_piv
 
-    bm_lh_tip = bmesh.new()
-    bmesh.ops.create_cone(
-        bm_lh_tip,
-        cap_ends=True,
-        cap_tris=False,
-        segments=4,
-        radius1=0.014,
-        radius2=0.0,
-        depth=0.055,
-        matrix=Matrix.Translation((0.0, -0.002, 0.59)),
-    )
-    lead_tip_obj = _new_mesh_obj(col, "Astrolabe53_LeadHandTip", bm_lh_tip, [lum_mat], smooth=False)
-    lead_tip_obj.parent = lead_hand_piv
-    lead_tip_obj.color = (0.95, 0.16, 0.22, 0.72)
+        bm_vt = bmesh.new()
+        bmesh.ops.create_cone(
+            bm_vt,
+            cap_ends=True,
+            cap_tris=False,
+            segments=4,
+            radius1=0.0125,
+            radius2=0.0,
+            depth=0.050,
+            matrix=Matrix.Translation((0.0, -0.001, 0.58)),
+        )
+        v_tip = _new_mesh_obj(col, f"Astrolabe53_VoiceHandTip_{v_i}", bm_vt, [lum_mat], smooth=False)
+        v_tip.parent = v_piv
+        v_tip.color = (0.95, 0.16, 0.22, 0.72)
+        v_piv.scale = (0.0, 0.0, 0.0)
+        voice_hands.append({"piv": v_piv, "tip": v_tip})
 
     # 7) Pooled 3D Luminous Interval Polygon Beams (unit cylinder from z=0..1, scaled dynamically to span chord edges!)
     poly_beams: list[bpy.types.Object] = []
@@ -604,8 +609,7 @@ def _build_clock_dial(
         "k_ptr": k_ptr_obj,
         "escapement_piv": escapement_piv,
         "root_hand_piv": root_hand_piv,
-        "lead_hand_piv": lead_hand_piv,
-        "lead_tip": lead_tip_obj,
+        "voice_hands": voice_hands,
         "poly_beams": poly_beams,
     }
 
@@ -697,8 +701,7 @@ def _animate_clock(
     k_ptr = dial_data["k_ptr"]
     escapement_piv = dial_data["escapement_piv"]
     root_hand_piv = dial_data["root_hand_piv"]
-    lead_hand_piv = dial_data["lead_hand_piv"]
-    lead_tip = dial_data["lead_tip"]
+    voice_hands = dial_data["voice_hands"]
     poly_beams = dial_data["poly_beams"]
 
     # 1) Continuous escapement wheel rotation (180 deg across timeline)
@@ -839,23 +842,44 @@ def _animate_clock(
             common.set_constant_segment(lbl_obj, "color", -1, const_g)
             common.set_constant_segment(lbl_obj, "scale", -1, const_g)
 
-    # 4) Discrete Event Slices -> 3D Interval Polygon Beams, Dual Hands, & Escutcheon Plaques
+    # 4) Rolled-Attack State Clustering -> 3D Interval Polygon Beams, 6 Fanning Hands, & Escutcheon
     dur_total = float(timeline.get("duration_s", total_frames / float(fps)))
-    boundaries = sorted({0.0, dur_total, *[float(n["start_s"]) for n in notes], *[float(n["end_s"]) for n in notes]})
-    merged_b: list[float] = [boundaries[0]]
-    for b in boundaries[1:]:
-        if b - merged_b[-1] >= 0.04:
-            merged_b.append(b)
-    if dur_total - merged_b[-1] > 0.01:
-        merged_b.append(dur_total)
+    cluster_starts: list[float] = []
+    for n in notes:
+        t_s = float(n["start_s"])
+        if not cluster_starts or (t_s - cluster_starts[-1]) > 0.22:
+            cluster_starts.append(t_s)
 
-    # Initial defaults at frame 1
+    if not cluster_starts:
+        cluster_starts = [0.0]
+
+    # Build clean harmonic intervals [t0, t1] separating silence gaps > 0.14s
+    raw_states: list[tuple[float, float]] = []
+    for idx_c, t_c in enumerate(cluster_starts):
+        next_c = cluster_starts[idx_c + 1] if idx_c + 1 < len(cluster_starts) else dur_total
+        # Check whether sounding notes drop to empty well before next cluster
+        probe_c = min(next_c - 0.01, t_c + 0.21)
+        sounding_c = [n for n in notes if float(n["start_s"]) <= probe_c < float(n["end_s"])]
+        max_end = max((float(n["end_s"]) for n in sounding_c), default=t_c)
+        if next_c - max_end > 0.14 and max_end > t_c + 0.05:
+            raw_states.append((t_c, min(next_c, max_end)))
+            raw_states.append((min(next_c, max_end), next_c))
+        else:
+            raw_states.append((t_c, next_c))
+
+    if raw_states and raw_states[0][0] > 0.05:
+        raw_states.insert(0, (0.0, raw_states[0][0]))
+
+    # Initial frame-1 state
     root_hand_piv.rotation_euler = (0.0, 0.0, 0.0)
     root_hand_piv.keyframe_insert(data_path="rotation_euler", index=1, frame=1)
-    lead_hand_piv.rotation_euler = (0.0, 0.0, 0.0)
-    lead_hand_piv.keyframe_insert(data_path="rotation_euler", index=1, frame=1)
-    lead_tip.color = (0.95, 0.16, 0.22, 0.72)
-    lead_tip.keyframe_insert(data_path="color", frame=1)
+    for vh in voice_hands:
+        vh["piv"].rotation_euler = (0.0, 0.0, 0.0)
+        vh["piv"].scale = (0.0, 0.0, 0.0)
+        vh["piv"].keyframe_insert(data_path="rotation_euler", index=1, frame=1)
+        vh["piv"].keyframe_insert(data_path="scale", frame=1)
+        vh["tip"].color = (0.95, 0.16, 0.22, 0.72)
+        vh["tip"].keyframe_insert(data_path="color", frame=1)
 
     beam_const: list[set[int]] = [{1} for _ in poly_beams]
     for b_obj in poly_beams:
@@ -866,13 +890,21 @@ def _animate_clock(
 
     plaque_const: set[int] = {1}
     prev_root_ang = 0.0
-    prev_lead_ang = 0.0
+    prev_root_kf = 1
+    vh_angles = [0.0] * len(voice_hands)
+    vh_active = [False] * len(voice_hands)
+    vh_last_kf = [1] * len(voice_hands)
     prev_state = "IDLE"
+    prev_beam_sig: tuple[tuple[int, int], ...] | None = None
 
     def _shortest_target(prev_ang: float, target_pc: int) -> float:
         base = _clock_angle_rad(target_pc)
         diff = (base - prev_ang + math.pi) % (2.0 * math.pi) - math.pi
         return prev_ang + diff
+
+    def _ang_dist(a: float, target_pc: int) -> float:
+        base = _clock_angle_rad(target_pc)
+        return abs((base - a + math.pi) % (2.0 * math.pi) - math.pi)
 
     def _comma_at(t_sec: float) -> int:
         kv = 0
@@ -881,32 +913,114 @@ def _animate_clock(
                 kv = ck
         return kv
 
-    for idx_s in range(len(merged_b) - 1):
-        t0, t1 = merged_b[idx_s], merged_b[idx_s + 1]
-        mid_t = 0.5 * (t0 + t1)
+    for t0, t1 in raw_states:
+        probe_t = min(t1 - 0.008, t0 + 0.21) if (t1 - t0) > 0.02 else 0.5 * (t0 + t1)
         f0 = common.sec_to_frame(t0, fps)
-        f1 = min(total_frames, max(f0, common.sec_to_frame(t1, fps) - 1))
 
-        active = [n for n in notes if float(n["start_s"]) <= mid_t < float(n["end_s"])]
+        active = [n for n in notes if float(n["start_s"]) <= probe_t < float(n["end_s"])]
         active_pcs = sorted({int(n["step"]) % 53 for n in active})
-        k_now = _comma_at(mid_t)
+        k_now = _comma_at(probe_t)
 
-        # Dual hands tracking lowest root pitch & newest highest pitch
+        # Update Root Hand + 5 Fanning Voice Hands cleanly with hold keyframes (zero snap-back!)
         if active:
             root_note = min(active, key=lambda n: int(n["step"]))
-            lead_note = max(active, key=lambda n: (float(n["start_s"]), int(n["step"])))
             root_pc = int(root_note["step"]) % 53
-            lead_pc = int(lead_note["step"]) % 53
+            other_pcs = [pc for pc in active_pcs if pc != root_pc][: len(voice_hands)]
 
-            prev_root_ang = _shortest_target(prev_root_ang, root_pc)
-            prev_lead_ang = _shortest_target(prev_lead_ang, lead_pc)
+            # Root hand with explicit hold before glide
+            target_root_ang = _shortest_target(prev_root_ang, root_pc)
+            if abs(target_root_ang - prev_root_ang) > 1e-4:
+                f_hold_r = max(prev_root_kf + 1, f0 - 2)
+                f_settle_r = min(total_frames, max(f_hold_r + 1, f0 + 2))
+                if f_hold_r <= total_frames:
+                    root_hand_piv.rotation_euler[1] = prev_root_ang
+                    root_hand_piv.keyframe_insert(data_path="rotation_euler", index=1, frame=f_hold_r)
+                root_hand_piv.rotation_euler[1] = target_root_ang
+                root_hand_piv.keyframe_insert(data_path="rotation_euler", index=1, frame=f_settle_r)
+                prev_root_ang = target_root_ang
+                prev_root_kf = f_settle_r
 
-            root_hand_piv.rotation_euler[1] = prev_root_ang
-            root_hand_piv.keyframe_insert(data_path="rotation_euler", index=1, frame=min(total_frames, f0 + 1))
-            lead_hand_piv.rotation_euler[1] = prev_lead_ang
-            lead_hand_piv.keyframe_insert(data_path="rotation_euler", index=1, frame=min(total_frames, f0 + 1))
-            lead_tip.color = (*common.vivid_53edo_color(lead_pc), 0.95)
-            lead_tip.keyframe_insert(data_path="color", frame=f0)
+            # Assign Voice Hands: match active hands greedily by shortest angular travel first
+            assigned: dict[int, int] = {}  # v_idx -> pc
+            unmatched_pcs = list(other_pcs)
+            active_indices = [vi for vi in range(len(voice_hands)) if vh_active[vi]]
+            free_indices = [vi for vi in range(len(voice_hands)) if not vh_active[vi]]
+
+            # Greedy closest-pair matching among already-extended hands
+            while active_indices and unmatched_pcs:
+                best_pair = min(
+                    ((_ang_dist(vh_angles[vi], pc), vi, pc) for vi in active_indices for pc in unmatched_pcs),
+                    key=lambda x: x[0],
+                )
+                _, best_vi, best_pc = best_pair
+                assigned[best_vi] = best_pc
+                active_indices.remove(best_vi)
+                unmatched_pcs.remove(best_pc)
+
+            # Deploy retracted hands for remaining notes (retracted hands snap angle while still invisible at scale=0!)
+            for pc in unmatched_pcs:
+                if not free_indices:
+                    break
+                vi = free_indices.pop(0)
+                assigned[vi] = pc
+        else:
+            assigned = {}
+
+        for vi, vh in enumerate(voice_hands):
+            piv = vh["piv"]
+            tip = vh["tip"]
+            if vi in assigned:
+                pc = assigned[vi]
+                rgb_v = common.vivid_53edo_color(pc)
+                f_hold = max(vh_last_kf[vi] + 1, f0 - 2)
+                f_settle = min(total_frames, max(f_hold + 1, f0 + 2))
+                if not vh_active[vi]:
+                    # Was retracted inside boss: aim to target angle while invisible, then extend straight out!
+                    target_ang = _clock_angle_rad(pc)
+                    if f_hold <= total_frames:
+                        piv.rotation_euler[1] = target_ang
+                        piv.scale = (0.0, 0.0, 0.0)
+                        piv.keyframe_insert(data_path="rotation_euler", index=1, frame=f_hold)
+                        piv.keyframe_insert(data_path="scale", frame=f_hold)
+                        tip.color = (*rgb_v, 0.85)
+                        tip.keyframe_insert(data_path="color", frame=f_hold)
+                    piv.rotation_euler[1] = target_ang
+                    piv.scale = (1.0, 1.0, 1.0)
+                    piv.keyframe_insert(data_path="rotation_euler", index=1, frame=f_settle)
+                    piv.keyframe_insert(data_path="scale", frame=f_settle)
+                    tip.color = (*rgb_v, 0.90)
+                    tip.keyframe_insert(data_path="color", frame=f_settle)
+                    vh_angles[vi] = target_ang
+                    vh_active[vi] = True
+                    vh_last_kf[vi] = f_settle
+                else:
+                    target_ang = _shortest_target(vh_angles[vi], pc)
+                    if abs(target_ang - vh_angles[vi]) > 1e-4 or tuple(round(c, 2) for c in tip.color[:3]) != tuple(round(c, 2) for c in rgb_v):
+                        if f_hold <= total_frames:
+                            piv.rotation_euler[1] = vh_angles[vi]
+                            piv.scale = (1.0, 1.0, 1.0)
+                            piv.keyframe_insert(data_path="rotation_euler", index=1, frame=f_hold)
+                            piv.keyframe_insert(data_path="scale", frame=f_hold)
+                            tip.keyframe_insert(data_path="color", frame=f_hold)
+                        piv.rotation_euler[1] = target_ang
+                        piv.scale = (1.0, 1.0, 1.0)
+                        piv.keyframe_insert(data_path="rotation_euler", index=1, frame=f_settle)
+                        piv.keyframe_insert(data_path="scale", frame=f_settle)
+                        tip.color = (*rgb_v, 0.90)
+                        tip.keyframe_insert(data_path="color", frame=f_settle)
+                        vh_angles[vi] = target_ang
+                        vh_last_kf[vi] = f_settle
+            elif vh_active[vi]:
+                # Smoothly retract unused hand back inside central brass hub
+                f_hold = max(vh_last_kf[vi] + 1, f0 - 2)
+                f_settle = min(total_frames, max(f_hold + 1, f0 + 2))
+                if f_hold <= total_frames:
+                    piv.scale = (1.0, 1.0, 1.0)
+                    piv.keyframe_insert(data_path="scale", frame=f_hold)
+                piv.scale = (0.0, 0.0, 0.0)
+                piv.keyframe_insert(data_path="scale", frame=f_settle)
+                vh_active[vi] = False
+                vh_last_kf[vi] = f_settle
 
         # Polygon edges: perimeter + root-anchored diagonals when >=4 voices
         edges: list[tuple[int, int]] = []
@@ -920,33 +1034,35 @@ def _animate_clock(
                 for j in range(2, m - 1):
                     edges.append((active_pcs[0], active_pcs[j]))
 
-        for b_i, b_obj in enumerate(poly_beams):
-            if b_i < len(edges):
-                pa, pb = edges[b_i]
-                xa, za = _dial_xz(pa, BEAM_RADIUS)
-                xb, zb = _dial_xz(pb, BEAM_RADIUS)
-                vec = Vector((xb - xa, 0.0, zb - za))
-                dist = vec.length
-                if dist > 0.02:
-                    quat = vec.normalized().to_track_quat("Z", "Y")
-                    rgb_e = common.vivid_53edo_color((pb - pa) % 53)
-                    # Hold invisible right before f0 if needed or snap cleanly at f0
-                    b_obj.location = (xa, -0.022, za)
-                    b_obj.rotation_euler = quat.to_euler()
-                    b_obj.scale = (1.0, 1.0, dist)
-                    b_obj.color = (*rgb_e, 0.88)
-                    b_obj.keyframe_insert(data_path="location", frame=f0)
-                    b_obj.keyframe_insert(data_path="rotation_euler", frame=f0)
-                    b_obj.keyframe_insert(data_path="scale", frame=f0)
-                    b_obj.keyframe_insert(data_path="color", frame=f0)
-                    beam_const[b_i].add(f0)
-                    continue
+        beam_sig = tuple(edges[: len(poly_beams)])
+        if beam_sig != prev_beam_sig:
+            for b_i, b_obj in enumerate(poly_beams):
+                if b_i < len(edges):
+                    pa, pb = edges[b_i]
+                    xa, za = _dial_xz(pa, BEAM_RADIUS)
+                    xb, zb = _dial_xz(pb, BEAM_RADIUS)
+                    vec = Vector((xb - xa, 0.0, zb - za))
+                    dist = vec.length
+                    if dist > 0.02:
+                        quat = vec.normalized().to_track_quat("Z", "Y")
+                        rgb_e = common.vivid_53edo_color((pb - pa) % 53)
+                        b_obj.location = (xa, -0.022, za)
+                        b_obj.rotation_euler = quat.to_euler()
+                        b_obj.scale = (1.0, 1.0, dist)
+                        b_obj.color = (*rgb_e, 0.88)
+                        b_obj.keyframe_insert(data_path="location", frame=f0)
+                        b_obj.keyframe_insert(data_path="rotation_euler", frame=f0)
+                        b_obj.keyframe_insert(data_path="scale", frame=f0)
+                        b_obj.keyframe_insert(data_path="color", frame=f0)
+                        beam_const[b_i].add(f0)
+                        continue
 
-            b_obj.scale = (0.0, 0.0, 0.0)
-            b_obj.color = (0.96, 0.62, 0.12, 0.0)
-            b_obj.keyframe_insert(data_path="scale", frame=f0)
-            b_obj.keyframe_insert(data_path="color", frame=f0)
-            beam_const[b_i].add(f0)
+                b_obj.scale = (0.0, 0.0, 0.0)
+                b_obj.color = (0.96, 0.62, 0.12, 0.0)
+                b_obj.keyframe_insert(data_path="scale", frame=f0)
+                b_obj.keyframe_insert(data_path="color", frame=f0)
+                beam_const[b_i].add(f0)
+            prev_beam_sig = beam_sig
 
         # Escutcheon readout plaque swap
         state_key = _classify_escutcheon_state(active_pcs, k_now)
@@ -959,6 +1075,15 @@ def _animate_clock(
                 p_obj.keyframe_insert(data_path="color", frame=f0)
             plaque_const.add(f0)
             prev_state = state_key
+
+    # Set clean AUTO_CLAMPED BEZIER easing on all 6 hands so rotations never overshoot or flip
+    for hand_obj in [root_hand_piv, *(vh["piv"] for vh in voice_hands)]:
+        if hand_obj.animation_data and hand_obj.animation_data.action:
+            for fc in hand_obj.animation_data.action.fcurves:
+                for kp in fc.keyframe_points:
+                    kp.interpolation = "BEZIER"
+                    kp.handle_left_type = "AUTO_CLAMPED"
+                    kp.handle_right_type = "AUTO_CLAMPED"
 
     for b_i, b_obj in enumerate(poly_beams):
         common.set_constant_segment(b_obj, "location", -1, beam_const[b_i])
@@ -1083,8 +1208,8 @@ def main() -> None:
 
     if stills_only:
         frame_specs = [
-            ("idle", 1),
             ("ratios", common.sec_to_frame(3.5, 24)),
+            ("triad", common.sec_to_frame(6.0, 24)),
             ("polygon", common.sec_to_frame(10.2, 24)),
             ("comma", common.sec_to_frame(12.9, 24)),
         ]
