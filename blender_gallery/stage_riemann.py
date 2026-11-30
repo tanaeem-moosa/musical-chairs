@@ -1,4 +1,4 @@
-"""Ode to the Riemann Hypothesis — Outdoor Night Amphitheater, 3-Tower Organ, Stage Lifts & Floating Astrolabe."""
+"""Ode to the Riemann Hypothesis — Outdoor Night Amphitheater, 3-Tower Organ, Mounted Astrolabe & Mosaic Stage."""
 
 from __future__ import annotations
 
@@ -92,8 +92,67 @@ def _make_mesh_obj(
     return obj
 
 
+def _apply_veined_stone_shader(
+    mat: bpy.types.Material,
+    dark_col: tuple[float, float, float, float],
+    light_col: tuple[float, float, float, float],
+    *,
+    rough_min: float = 0.42,
+    rough_max: float = 0.64,
+    specular: float = 0.34,
+) -> None:
+    """Apply lightweight procedural basalt/slate veining and roughness variation to a material."""
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nodes = nt.nodes
+    links = nt.links
+    nodes.clear()
+
+    out = nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.inputs["Specular IOR Level"].default_value = specular
+    links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+
+    tc = nodes.new("ShaderNodeTexCoord")
+    noise_macro = nodes.new("ShaderNodeTexNoise")
+    noise_macro.inputs["Scale"].default_value = 1.1
+    noise_macro.inputs["Detail"].default_value = 4.0
+    noise_macro.inputs["Roughness"].default_value = 0.58
+    noise_macro.inputs["Distortion"].default_value = 0.75
+    links.new(tc.outputs["Object"], noise_macro.inputs["Vector"])
+
+    noise_fine = nodes.new("ShaderNodeTexNoise")
+    noise_fine.inputs["Scale"].default_value = 4.5
+    noise_fine.inputs["Detail"].default_value = 5.0
+    noise_fine.inputs["Roughness"].default_value = 0.62
+    links.new(tc.outputs["Object"], noise_fine.inputs["Vector"])
+
+    mix_pat = nodes.new("ShaderNodeMix")
+    mix_pat.data_type = "FLOAT"
+    mix_pat.inputs["Factor"].default_value = 0.35
+    links.new(noise_macro.outputs["Fac"], mix_pat.inputs["A"])
+    links.new(noise_fine.outputs["Fac"], mix_pat.inputs["B"])
+
+    cr = nodes.new("ShaderNodeValToRGB")
+    cr.color_ramp.elements[0].position = 0.32
+    cr.color_ramp.elements[0].color = dark_col
+    cr.color_ramp.elements[1].position = 0.72
+    cr.color_ramp.elements[1].color = light_col
+    links.new(mix_pat.outputs["Result"], cr.inputs["Fac"])
+    links.new(cr.outputs["Color"], bsdf.inputs["Base Color"])
+
+    mr = nodes.new("ShaderNodeMapRange")
+    mr.clamp = True
+    mr.inputs["From Min"].default_value = 0.30
+    mr.inputs["From Max"].default_value = 0.75
+    mr.inputs["To Min"].default_value = rough_min
+    mr.inputs["To Max"].default_value = rough_max
+    links.new(mix_pat.outputs["Result"], mr.inputs["Value"])
+    links.new(mr.outputs["Result"], bsdf.inputs["Roughness"])
+
+
 def _create_amphitheater_materials(mats: dict[str, bpy.types.Material]) -> None:
-    """Tune core materials and register nocturnal stone & cypress materials for outdoor amphitheater."""
+    """Configure rich veined stone, travertine inlay, and classical limestone materials."""
     stage_mundi._tune_stage_materials(mats)
 
     def _pbr(
@@ -103,7 +162,7 @@ def _create_amphitheater_materials(mats: dict[str, bpy.types.Material]) -> None:
         metallic: float = 0.0,
         roughness: float = 0.55,
         specular: float = 0.35,
-    ) -> None:
+    ) -> bpy.types.Material:
         mat = bpy.data.materials.new(name=name)
         mat.use_nodes = True
         bsdf = mat.node_tree.nodes.get("Principled BSDF")
@@ -113,21 +172,33 @@ def _create_amphitheater_materials(mats: dict[str, bpy.types.Material]) -> None:
             bsdf.inputs["Roughness"].default_value = roughness
             bsdf.inputs["Specular IOR Level"].default_value = specular
         mats[name] = mat
+        return mat
 
-    _pbr("AmphitheaterStone", (0.048, 0.052, 0.062, 1.0), roughness=0.54, specular=0.38)
+    amb = _pbr("AmphitheaterStone", (0.044, 0.048, 0.058, 1.0), roughness=0.54, specular=0.36)
+    _apply_veined_stone_shader(
+        amb,
+        (0.032, 0.036, 0.046, 1.0),
+        (0.062, 0.068, 0.080, 1.0),
+        rough_min=0.46,
+        rough_max=0.68,
+        specular=0.34,
+    )
     _pbr("ClassicalLimestone", (0.24, 0.225, 0.205, 1.0), roughness=0.58, specular=0.35)
-    _pbr("CypressSilhouette", (0.016, 0.030, 0.022, 1.0), roughness=0.85, specular=0.12)
+    _pbr("TravertineInlay", (0.145, 0.135, 0.122, 1.0), roughness=0.46, specular=0.38)
 
-    # Give the terrace deck a moonlit dark basalt/slate warmth instead of indoor wood
-    stage_bsdf = mats["PedestalWood"].node_tree.nodes.get("Principled BSDF")
-    if stage_bsdf is not None:
-        stage_bsdf.inputs["Base Color"].default_value = (0.032, 0.030, 0.038, 1.0)
-        stage_bsdf.inputs["Roughness"].default_value = 0.62
-        stage_bsdf.inputs["Specular IOR Level"].default_value = 0.24
+    # Give main amphitheater stage deck subtle veined dark basalt stone instead of flat monochrome
+    _apply_veined_stone_shader(
+        mats["PedestalWood"],
+        (0.022, 0.024, 0.031, 1.0),
+        (0.036, 0.038, 0.048, 1.0),
+        rough_min=0.44,
+        rough_max=0.60,
+        specular=0.30,
+    )
 
 
 def _setup_night_sky_world(scene: bpy.types.Scene, col: bpy.types.Collection) -> None:
-    """Build procedural starry midnight sky gradient + distant glowing full moon."""
+    """Build procedural starry midnight sky gradient + distant textured glowing full moon."""
     world = scene.world
     world.use_nodes = True
     nt = world.node_tree
@@ -140,7 +211,6 @@ def _setup_night_sky_world(scene: bpy.types.Scene, col: bpy.types.Collection) ->
     bg.inputs["Strength"].default_value = 1.0
     links.new(bg.outputs["Background"], out.inputs["Surface"])
 
-    # World-space ray direction = -Geometry.Incoming (exact Z=0 horizon, Z=1 zenith)
     geom = nodes.new("ShaderNodeNewGeometry")
     flip = nodes.new("ShaderNodeVectorMath")
     flip.operation = "SCALE"
@@ -150,7 +220,6 @@ def _setup_night_sky_world(scene: bpy.types.Scene, col: bpy.types.Collection) ->
     sep = nodes.new("ShaderNodeSeparateXYZ")
     links.new(flip.outputs["Vector"], sep.inputs["Vector"])
 
-    # Sky dome vertical gradient
     sky_ramp = nodes.new("ShaderNodeValToRGB")
     cr = sky_ramp.color_ramp
     cr.elements[0].position = 0.0
@@ -161,7 +230,6 @@ def _setup_night_sky_world(scene: bpy.types.Scene, col: bpy.types.Collection) ->
     mid_el.color = (0.006, 0.013, 0.036, 1.0)
     links.new(sep.outputs["Z"], sky_ramp.inputs["Fac"])
 
-    # Horizon mask so stars vanish cleanly below landscape treeline
     mask = nodes.new("ShaderNodeMapRange")
     mask.clamp = True
     mask.inputs["From Min"].default_value = 0.04
@@ -170,7 +238,6 @@ def _setup_night_sky_world(scene: bpy.types.Scene, col: bpy.types.Collection) ->
     mask.inputs["To Max"].default_value = 1.0
     links.new(sep.outputs["Z"], mask.inputs["Value"])
 
-    # Star layer 1: crisp bright beacon stars
     vor1 = nodes.new("ShaderNodeTexVoronoi")
     vor1.voronoi_dimensions = "3D"
     vor1.inputs["Scale"].default_value = 145.0
@@ -183,7 +250,6 @@ def _setup_night_sky_world(scene: bpy.types.Scene, col: bpy.types.Collection) ->
     sr1.color_ramp.elements[1].color = (0.0, 0.0, 0.0, 1.0)
     links.new(vor1.outputs["Distance"], sr1.inputs["Fac"])
 
-    # Star layer 2: dense fainter silver-blue stars
     vor2 = nodes.new("ShaderNodeTexVoronoi")
     vor2.voronoi_dimensions = "3D"
     vor2.inputs["Scale"].default_value = 310.0
@@ -196,7 +262,6 @@ def _setup_night_sky_world(scene: bpy.types.Scene, col: bpy.types.Collection) ->
     sr2.color_ramp.elements[1].color = (0.0, 0.0, 0.0, 1.0)
     links.new(vor2.outputs["Distance"], sr2.inputs["Fac"])
 
-    # Subtle celestial haze band
     neb = nodes.new("ShaderNodeTexNoise")
     neb.inputs["Scale"].default_value = 3.2
     neb.inputs["Detail"].default_value = 3.0
@@ -207,7 +272,6 @@ def _setup_night_sky_world(scene: bpy.types.Scene, col: bpy.types.Collection) ->
     neb_col.inputs[7].default_value = (0.012, 0.020, 0.044, 1.0)
     links.new(neb.outputs["Fac"], neb_col.inputs[0])
 
-    # Combine stars + haze, gate by horizon mask, add over sky gradient
     add_stars = nodes.new("ShaderNodeMix")
     add_stars.data_type = "RGBA"
     add_stars.blend_type = "ADD"
@@ -237,7 +301,6 @@ def _setup_night_sky_world(scene: bpy.types.Scene, col: bpy.types.Collection) ->
     links.new(gate_stars.outputs[2], final_sky.inputs[7])
     links.new(final_sky.outputs[2], bg.inputs["Color"])
 
-    # Visible glowing full moon upper-left behind colonnade vista
     moon_mat = bpy.data.materials.new(name="NightMoonSurface")
     moon_mat.use_nodes = True
     mnt = moon_mat.node_tree
@@ -271,7 +334,7 @@ def _build_organ_riser_stone(
     col: bpy.types.Collection,
     mats: dict[str, bpy.types.Material],
 ) -> None:
-    """Build widened rear stone riser (center=(0, 5.10), r=3.15m, top z=0.50m) for 3-Tower Organ & Timpani."""
+    """Build widened rear stone riser (top z=0.50m) with travertine & brass trim anchoring the 3-Tower Organ."""
     cx, cy = ORGAN_RISER_CENTER
     n_seg = 96
 
@@ -308,12 +371,261 @@ def _build_organ_riser_stone(
     _add_step(ORGAN_RISER_RADIUS, 0.28, ORGAN_RISER_TOP_Z, mats["AmphitheaterStone"], "OrganRiserDeck")
     _add_step(ORGAN_RISER_RADIUS + 0.015, ORGAN_RISER_TOP_Z - 0.020, ORGAN_RISER_TOP_Z, mats["BrushedGold"], "OrganRiserGoldTop")
 
+    # Flush travertine border & permanent gold Organ threshold plate on top of riser deck
+    bm_trav = bmesh.new()
+    bm_gold = bmesh.new()
+    outer_r = _clamped_ring(ORGAN_RISER_RADIUS - 0.08)
+    inner_r = _clamped_ring(ORGAN_RISER_RADIUS - 0.34)
+    z_inlay = ORGAN_RISER_TOP_Z + 0.0025
+    v_out = [bm_trav.verts.new((p[0], p[1], z_inlay)) for p in outer_r]
+    v_in = [bm_trav.verts.new((p[0], p[1], z_inlay)) for p in inner_r]
+    for i in range(n_seg):
+        inext = (i + 1) % n_seg
+        bm_trav.faces.new((v_in[i], v_out[i], v_out[inext], v_in[inext]))
+
+    # Crisp brass frame seated around the permanent 3-Tower Organ base (center=(0, 5.75))
+    bmesh.ops.create_cube(
+        bm_gold,
+        size=1.0,
+        matrix=Matrix.Translation((0.0, 5.75, ORGAN_RISER_TOP_Z + 0.003)) @ Matrix.Diagonal((5.02, 1.04, 0.006, 1.0)),
+    )
+    bmesh.ops.recalc_face_normals(bm_trav, faces=bm_trav.faces)
+    bmesh.ops.recalc_face_normals(bm_gold, faces=bm_gold.faces)
+    _make_mesh_obj(col, "OrganRiserTravertineBorder", bm_trav, mats["TravertineInlay"], smooth=True)
+    _make_mesh_obj(col, "OrganPermanentThresholdPlate", bm_gold, mats["BrushedGold"], smooth=False)
+
+
+def _add_quad_band(
+    bm: bmesh.types.BMesh,
+    p0: tuple[float, float],
+    p1: tuple[float, float],
+    half_w: float,
+    z: float,
+) -> None:
+    vx, vy = p1[0] - p0[0], p1[1] - p0[1]
+    length = math.hypot(vx, vy)
+    if length < 1e-4:
+        return
+    nx, ny = -vy / length * half_w, vx / length * half_w
+    v0 = bm.verts.new((p0[0] - nx, p0[1] - ny, z))
+    v1 = bm.verts.new((p1[0] - nx, p1[1] - ny, z))
+    v2 = bm.verts.new((p1[0] + nx, p1[1] + ny, z))
+    v3 = bm.verts.new((p0[0] + nx, p0[1] + ny, z))
+    bm.faces.new((v0, v1, v2, v3))
+
+
+def _build_amphitheater_floor_mosaic(
+    col: bpy.types.Collection,
+    mats: dict[str, bpy.types.Material],
+) -> None:
+    """Build flush geometric travertine & brushed-brass floor mosaic + foreground lantern bollards."""
+    bm_trav = bmesh.new()
+    bm_gold = bmesh.new()
+    z_m = STAGE_TOP_Z + 0.0025
+    z_g = STAGE_TOP_Z + 0.0035
+
+    def _add_ring_band(bm: bmesh.types.BMesh, cx: float, cy: float, r0: float, r1: float, z: float, segs: int = 96, oct_clip: bool = False) -> None:
+        v_in, v_out = [], []
+        offset = (math.pi / 8.0) if oct_clip else 0.0
+        for i in range(segs):
+            a = offset + 2.0 * math.pi * i / segs
+            ca, sa = math.cos(a), math.sin(a)
+            px0, py0 = cx + r0 * ca, cy + r0 * sa
+            px1, py1 = cx + r1 * ca, cy + r1 * sa
+            v_in.append(bm.verts.new((px0, py0, z)))
+            v_out.append(bm.verts.new((px1, py1, z)))
+        for i in range(segs):
+            inext = (i + 1) % segs
+            # Skip ring segments clipped by rear Organ riser
+            midx = 0.5 * (v_out[i].co.x + v_out[inext].co.x)
+            midy = 0.5 * (v_out[i].co.y + v_out[inext].co.y)
+            if math.hypot(midx - ORGAN_RISER_CENTER[0], midy - ORGAN_RISER_CENTER[1]) < ORGAN_RISER_RADIUS + 0.22:
+                continue
+            bm.faces.new((v_in[i], v_out[i], v_out[inext], v_in[inext]))
+
+    # 1) Concentric Travertine Promenade Bands + BrushedGold hairline borders
+    for r_in, r_out in ((3.70, 3.96), (6.88, 7.16)):
+        _add_ring_band(bm_trav, 0.0, 0.0, r_in, r_out, z_m)
+        _add_ring_band(bm_gold, 0.0, 0.0, r_in - 0.024, r_in, z_g)
+        _add_ring_band(bm_gold, 0.0, 0.0, r_out, r_out + 0.024, z_g)
+
+    # 2) Octagonal Sunburst Medallion surrounding Center Herald/Oracle Plinth (0.0, -0.35)
+    hx, hy = HERALD_ANCHOR[0], HERALD_ANCHOR[1]
+    _add_ring_band(bm_trav, hx, hy, 1.54, 1.80, z_m, segs=8, oct_clip=True)
+    _add_ring_band(bm_gold, hx, hy, 1.515, 1.54, z_g, segs=8, oct_clip=True)
+    _add_ring_band(bm_gold, hx, hy, 1.80, 1.825, z_g, segs=8, oct_clip=True)
+
+    # 3) 16 Radial Travertine & Gold Pavement Spokes across the terrace
+    for k in range(16):
+        ang = math.radians(k * (360.0 / 16.0))
+        dx, dy = math.cos(ang), math.sin(ang)
+        # Step outward along ray, emitting segments outside center medallion & outside Organ riser
+        pts_on_ray: list[float] = []
+        r = 1.85
+        while r <= 7.42:
+            px, py = r * dx, r * dy
+            d_herald = math.hypot(px - hx, py - hy)
+            d_organ = math.hypot(px - ORGAN_RISER_CENTER[0], py - ORGAN_RISER_CENTER[1])
+            in_ring = (3.68 <= r <= 3.98) or (6.86 <= r <= 7.18)
+            valid = (d_herald > 1.82) and (d_organ > ORGAN_RISER_RADIUS + 0.24) and (not in_ring)
+            if valid:
+                pts_on_ray.append(r)
+            elif len(pts_on_ray) >= 2:
+                p0 = (pts_on_ray[0] * dx, pts_on_ray[0] * dy)
+                p1 = (pts_on_ray[-1] * dx, pts_on_ray[-1] * dy)
+                _add_quad_band(bm_trav, p0, p1, 0.042, z_m)
+                _add_quad_band(bm_gold, p0, p1, 0.011, z_g)
+                pts_on_ray.clear()
+            else:
+                pts_on_ray.clear()
+            r += 0.14
+        if len(pts_on_ray) >= 2:
+            p0 = (pts_on_ray[0] * dx, pts_on_ray[0] * dy)
+            p1 = (pts_on_ray[-1] * dx, pts_on_ray[-1] * dy)
+            _add_quad_band(bm_trav, p0, p1, 0.042, z_m)
+            _add_quad_band(bm_gold, p0, p1, 0.011, z_g)
+
+    # 4) Central Re(s) = 1/2 Critical-Line Meridian Spine (Y=-7.42..+1.78, interrupted cleanly by Herald medallion)
+    for y0, y1 in ((-7.42, -2.18), (1.42, 1.78)):
+        _add_quad_band(bm_trav, (0.0, y0), (0.0, y1), 0.16, z_m)
+        for sx in (-0.17, 0.17):
+            _add_quad_band(bm_gold, (sx, y0), (sx, y1), 0.016, z_g)
+
+    bmesh.ops.recalc_face_normals(bm_trav, faces=bm_trav.faces)
+    bmesh.ops.recalc_face_normals(bm_gold, faces=bm_gold.faces)
+    _make_mesh_obj(col, "FloorTravertineMosaic", bm_trav, mats["TravertineInlay"], smooth=False)
+    _make_mesh_obj(col, "FloorBrassMosaic", bm_gold, mats["BrushedGold"], smooth=False)
+
+    # 5) Two Low Classical Stone & Brass Perimeter Lantern Bollards framing outer foreground flanks
+    bm_bol_stone = bmesh.new()
+    bm_bol_gold = bmesh.new()
+    bm_bol_glow = bmesh.new()
+    for sx in (-1.0, 1.0):
+        bx, by = sx * 5.20, -4.55
+        bmesh.ops.create_cone(
+            bm_bol_stone,
+            cap_ends=True,
+            cap_tris=False,
+            segments=8,
+            radius1=0.26,
+            radius2=0.22,
+            depth=0.14,
+            matrix=Matrix.Translation((bx, by, STAGE_TOP_Z + 0.07)),
+        )
+        bmesh.ops.create_cone(
+            bm_bol_stone,
+            cap_ends=True,
+            cap_tris=False,
+            segments=8,
+            radius1=0.16,
+            radius2=0.14,
+            depth=0.40,
+            matrix=Matrix.Translation((bx, by, STAGE_TOP_Z + 0.34)),
+        )
+        bmesh.ops.create_cone(
+            bm_bol_gold,
+            cap_ends=True,
+            cap_tris=False,
+            segments=8,
+            radius1=0.18,
+            radius2=0.18,
+            depth=0.04,
+            matrix=Matrix.Translation((bx, by, STAGE_TOP_Z + 0.56)),
+        )
+        bmesh.ops.create_cone(
+            bm_bol_glow,
+            cap_ends=True,
+            cap_tris=False,
+            segments=8,
+            radius1=0.11,
+            radius2=0.12,
+            depth=0.14,
+            matrix=Matrix.Translation((bx, by, STAGE_TOP_Z + 0.65)),
+        )
+        bmesh.ops.create_cone(
+            bm_bol_gold,
+            cap_ends=True,
+            cap_tris=False,
+            segments=8,
+            radius1=0.20,
+            radius2=0.04,
+            depth=0.10,
+            matrix=Matrix.Translation((bx, by, STAGE_TOP_Z + 0.77)),
+        )
+    bmesh.ops.recalc_face_normals(bm_bol_stone, faces=bm_bol_stone.faces)
+    bmesh.ops.recalc_face_normals(bm_bol_gold, faces=bm_bol_gold.faces)
+    bmesh.ops.recalc_face_normals(bm_bol_glow, faces=bm_bol_glow.faces)
+    _make_mesh_obj(col, "ForegroundBollardsStone", bm_bol_stone, mats["ClassicalLimestone"], smooth=False)
+    _make_mesh_obj(col, "ForegroundBollardsGold", bm_bol_gold, mats["BrushedGold"], smooth=False)
+    glow_bol = _make_mesh_obj(col, "ForegroundBollardsGlow", bm_bol_glow, mats["LuminousElement"], smooth=True)
+    glow_bol.color = (1.0, 0.74, 0.32, 0.72)
+
+
+def _add_fluted_column(
+    bm_stone: bmesh.types.BMesh,
+    bm_gold: bmesh.types.BMesh,
+    cx: float,
+    cy: float,
+    z_base: float,
+    shaft_h: float,
+    r_bot: float,
+    r_top: float,
+    rot_z_rad: float = 0.0,
+) -> None:
+    """Append a classical fluted shaft + plinth base + Doric echinus/abacus capital."""
+    mat_rot = Matrix.Rotation(rot_z_rad, 4, "Z")
+    bmesh.ops.create_cube(
+        bm_stone,
+        size=1.0,
+        matrix=Matrix.Translation((cx, cy, z_base + 0.14)) @ mat_rot @ Matrix.Diagonal((r_bot * 2.8, r_bot * 2.8, 0.28, 1.0)),
+    )
+    z0 = z_base + 0.28
+    z1 = z0 + shaft_h
+    n_flutes = 24
+    v_bot, v_top = [], []
+    for k in range(n_flutes):
+        phi = 2.0 * math.pi * k / n_flutes
+        flute = 1.0 if (k % 2 == 0) else 0.92
+        v_bot.append(bm_stone.verts.new((cx + r_bot * flute * math.cos(phi), cy + r_bot * flute * math.sin(phi), z0)))
+        v_top.append(bm_stone.verts.new((cx + r_top * flute * math.cos(phi), cy + r_top * flute * math.sin(phi), z1)))
+    for k in range(n_flutes):
+        kn = (k + 1) % n_flutes
+        bm_stone.faces.new((v_bot[k], v_bot[kn], v_top[kn], v_top[k]))
+    bm_stone.faces.new(v_top)
+
+    # Brass necking ring + Doric echinus + abacus
+    bmesh.ops.create_cone(
+        bm_gold,
+        cap_ends=True,
+        cap_tris=False,
+        segments=20,
+        radius1=r_top * 1.12,
+        radius2=r_top * 1.12,
+        depth=0.05,
+        matrix=Matrix.Translation((cx, cy, z1 + 0.02)),
+    )
+    bmesh.ops.create_cone(
+        bm_stone,
+        cap_ends=True,
+        cap_tris=False,
+        segments=16,
+        radius1=r_top,
+        radius2=r_top * 1.52,
+        depth=0.16,
+        matrix=Matrix.Translation((cx, cy, z1 + 0.10)),
+    )
+    bmesh.ops.create_cube(
+        bm_stone,
+        size=1.0,
+        matrix=Matrix.Translation((cx, cy, z1 + 0.26)) @ mat_rot @ Matrix.Diagonal((r_bot * 2.8, r_bot * 2.8, 0.16, 1.0)),
+    )
+
 
 def _build_colonnade_and_landscape(
     col: bpy.types.Collection,
     mats: dict[str, bpy.types.Material],
 ) -> None:
-    """Build classical stone colonnade wings (open center vista for Organ) + moonlit hills & cypress silhouettes."""
+    """Build multi-tier classical colonnade, stepped amphitheater seating, Roman arcade & moonlit pavilions."""
     bm_stone = bmesh.new()
     bm_gold = bmesh.new()
 
@@ -327,7 +639,6 @@ def _build_colonnade_and_landscape(
         ang1_deg: float,
         steps: int,
     ) -> None:
-        # Angle measured clockwise from +Y rear axis: x = r*sin(ang), y = r*cos(ang)
         rings_bot_in, rings_bot_out, rings_top_in, rings_top_out = [], [], [], []
         for i in range(steps + 1):
             a = math.radians(ang0_deg + (ang1_deg - ang0_deg) * (i / float(steps)))
@@ -344,79 +655,174 @@ def _build_colonnade_and_landscape(
         bm.faces.new((rings_bot_out[0], rings_bot_in[0], rings_top_in[0], rings_top_out[0]))
         bm.faces.new((rings_bot_in[-1], rings_bot_out[-1], rings_top_out[-1], rings_top_in[-1]))
 
-    # 1) Curved low classical parapet wall spanning rear -86..+86 deg at r=10.6..11.2m
+    # 1) Inner Curved Parapet & Symmetric Fluted Colonnade Wings (open central vista -42..+42 deg)
     _add_prism_arc(bm_stone, 10.65, 11.25, -0.30, 0.72, -86.0, 86.0, 48)
     _add_prism_arc(bm_stone, 10.55, 11.35, 0.72, 0.86, -86.5, 86.5, 48)
     _add_prism_arc(bm_gold, 10.54, 11.36, 0.85, 0.88, -86.5, 86.5, 48)
 
-    # 2) Fluted classical columns in symmetric L/R wings (wide open -42..+42 deg sky vista for Organ & Astrolabe)
-    col_angles = [-82.0, -72.0, -62.0, -52.0, -42.0, 42.0, 52.0, 62.0, 72.0, 82.0]
     r_col = 10.95
-    for ang_deg in col_angles:
+    for ang_deg in (-82.0, -72.0, -62.0, -52.0, -42.0, 42.0, 52.0, 62.0, 72.0, 82.0):
         a = math.radians(ang_deg)
-        cx, cy = r_col * math.sin(a), r_col * math.cos(a)
-        mat_rot = Matrix.Rotation(-a, 4, "Z")
+        _add_fluted_column(bm_stone, bm_gold, r_col * math.sin(a), r_col * math.cos(a), 0.86, 3.28, 0.24, 0.20, -a)
 
-        # Square column plinth base
-        bmesh.ops.create_cube(
-            bm_stone,
-            size=1.0,
-            matrix=Matrix.Translation((cx, cy, 1.00)) @ mat_rot @ Matrix.Diagonal((0.68, 0.68, 0.28, 1.0)),
-        )
-        # Fluted shaft (16 alternating outer/flute vertices, z=1.14..4.42m)
-        z_bot, z_top = 1.14, 4.42
-        r_bot, r_top = 0.24, 0.20
-        n_flutes = 24
-        v_bot, v_top = [], []
-        for k in range(n_flutes):
-            phi = 2.0 * math.pi * k / n_flutes
-            flute = 1.0 if (k % 2 == 0) else 0.92
-            v_bot.append(bm_stone.verts.new((cx + r_bot * flute * math.cos(phi), cy + r_bot * flute * math.sin(phi), z_bot)))
-            v_top.append(bm_stone.verts.new((cx + r_top * flute * math.cos(phi), cy + r_top * flute * math.sin(phi), z_top)))
-        for k in range(n_flutes):
-            kn = (k + 1) % n_flutes
-            bm_stone.faces.new((v_bot[k], v_bot[kn], v_top[kn], v_top[k]))
-        bm_stone.faces.new(v_top)
-        # Doric echinus + abacus capital (z=4.42..4.76m)
-        bmesh.ops.create_cone(
-            bm_stone,
-            cap_ends=True,
-            cap_tris=False,
-            segments=16,
-            radius1=0.20,
-            radius2=0.31,
-            depth=0.16,
-            matrix=Matrix.Translation((cx, cy, 4.50)),
-        )
-        bmesh.ops.create_cube(
-            bm_stone,
-            size=1.0,
-            matrix=Matrix.Translation((cx, cy, 4.67)) @ mat_rot @ Matrix.Diagonal((0.68, 0.68, 0.18, 1.0)),
-        )
-
-    # 3) Curved entablature architraves over Left (-84..-40) & Right (+40..+84) colonnades
     for ang0, ang1 in ((-84.0, -40.0), (40.0, 84.0)):
         _add_prism_arc(bm_stone, 10.58, 11.32, 4.76, 5.20, ang0, ang1, 18)
         _add_prism_arc(bm_stone, 10.48, 11.42, 5.20, 5.38, ang0 - 0.5, ang1 + 0.5, 18)
         _add_prism_arc(bm_gold, 10.47, 11.43, 5.18, 5.22, ang0 - 0.5, ang1 + 0.5, 18)
+
+    # 2) Concentric Stepped Amphitheater Seating Tiers (r=11.4..15.2m, -88..+88 deg)
+    for idx, (r0, r1, z_top) in enumerate(((11.35, 12.25, 0.42), (12.25, 13.15, 0.84), (13.15, 14.10, 1.26), (14.10, 15.15, 1.68))):
+        _add_prism_arc(bm_stone, r0, r1, -0.30, z_top, -88.0, 88.0, 48)
+        _add_prism_arc(bm_gold, r0 - 0.01, r0 + 0.03, z_top - 0.02, z_top + 0.005, -88.0, 88.0, 48)
+
+    # 3) Outer Curved Roman Arched Arcade Wings (r=15.45..16.25m, Left -84..-42 & Right +42..+84)
+    # Continuous low rear apse parapet across center (-42..+42) keeping sky open for Organ & Astrolabe
+    _add_prism_arc(bm_stone, 15.45, 16.20, 1.68, 2.38, -42.5, 42.5, 24)
+    _add_prism_arc(bm_gold, 15.42, 16.24, 2.36, 2.40, -42.5, 42.5, 24)
+
+    r_arc_in, r_arc_out = 15.45, 16.25
+    r_arc_mid = 0.5 * (r_arc_in + r_arc_out)
+    for wing0, wing1 in ((-84.0, -42.0), (42.0, 84.0)):
+        n_bays = 6
+        bay_span = (wing1 - wing0) / n_bays
+        # Piers at bay boundaries
+        for b in range(n_bays + 1):
+            pa_deg = wing0 + b * bay_span
+            pa = math.radians(pa_deg)
+            px, py = r_arc_mid * math.sin(pa), r_arc_mid * math.cos(pa)
+            mat_rot = Matrix.Rotation(-pa, 4, "Z")
+            bmesh.ops.create_cube(
+                bm_stone,
+                size=1.0,
+                matrix=Matrix.Translation((px, py, 3.84)) @ mat_rot @ Matrix.Diagonal((0.52, 0.84, 4.32, 1.0)),
+            )
+            # Impost capital moulding where arch springs (z=4.20m)
+            bmesh.ops.create_cube(
+                bm_stone,
+                size=1.0,
+                matrix=Matrix.Translation((px, py, 4.20)) @ mat_rot @ Matrix.Diagonal((0.62, 0.92, 0.14, 1.0)),
+            )
+        # Smooth semicircular spandrel arches spanning each bay (z=4.22..5.95m, continuous curved intrados)
+        for b in range(n_bays):
+            a0 = wing0 + b * bay_span + 0.9
+            a1 = wing0 + (b + 1) * bay_span - 0.9
+            bay_chord = r_arc_mid * math.radians(a1 - a0)
+            arch_r = bay_chord * 0.46
+            n_seg_a = 12
+            r0_in, r0_out = r_arc_in + 0.04, r_arc_out - 0.04
+            v_bi, v_bo, v_ti, v_to = [], [], [], []
+            for s in range(n_seg_a + 1):
+                u = s / float(n_seg_a)
+                ang_s = math.radians(a0 + (a1 - a0) * u)
+                sa_s, ca_s = math.sin(ang_s), math.cos(ang_s)
+                z_arch = 4.22 + arch_r * math.sin(math.pi * u)
+                v_bi.append(bm_stone.verts.new((r0_in * sa_s, r0_in * ca_s, z_arch)))
+                v_bo.append(bm_stone.verts.new((r0_out * sa_s, r0_out * ca_s, z_arch)))
+                v_ti.append(bm_stone.verts.new((r0_in * sa_s, r0_in * ca_s, 5.95)))
+                v_to.append(bm_stone.verts.new((r0_out * sa_s, r0_out * ca_s, 5.95)))
+            for s in range(n_seg_a):
+                bm_stone.faces.new((v_bi[s], v_bi[s + 1], v_ti[s + 1], v_ti[s]))
+                bm_stone.faces.new((v_bo[s + 1], v_bo[s], v_to[s], v_to[s + 1]))
+                bm_stone.faces.new((v_bo[s], v_bo[s + 1], v_bi[s + 1], v_bi[s]))
+                bm_stone.faces.new((v_ti[s], v_ti[s + 1], v_to[s + 1], v_to[s]))
+            bm_stone.faces.new((v_bo[0], v_bi[0], v_ti[0], v_to[0]))
+            bm_stone.faces.new((v_bi[-1], v_bo[-1], v_to[-1], v_ti[-1]))
+
+        # Continuous arcade cornice & gold frieze beam over each wing (z=5.95..6.48m)
+        _add_prism_arc(bm_stone, r_arc_in - 0.10, r_arc_out + 0.10, 5.95, 6.45, wing0 - 1.2, wing1 + 1.2, 18)
+        _add_prism_arc(bm_gold, r_arc_in - 0.12, r_arc_out + 0.12, 6.26, 6.32, wing0 - 1.2, wing1 + 1.2, 18)
+
+    # 4) Far Architectural Flanking Monuments (r=22.5m): Left Observatory Cupola + Right Classical Belvedere
+    # Far-left Classical Observatory Dome Pavilion (-58 deg, r=22.5m)
+    obs_a = math.radians(-58.0)
+    ox, oy = 22.5 * math.sin(obs_a), 22.5 * math.cos(obs_a)
+    bmesh.ops.create_cone(
+        bm_stone, cap_ends=True, cap_tris=False, segments=24, radius1=3.20, radius2=3.00, depth=1.20,
+        matrix=Matrix.Translation((ox, oy, 0.90)),
+    )
+    bmesh.ops.create_cone(
+        bm_stone, cap_ends=True, cap_tris=False, segments=20, radius1=1.85, radius2=1.85, depth=4.00,
+        matrix=Matrix.Translation((ox, oy, 3.50)),
+    )
+    for k in range(10):
+        ca = 2.0 * math.pi * k / 10.0
+        _add_fluted_column(bm_stone, bm_gold, ox + 2.55 * math.cos(ca), oy + 2.55 * math.sin(ca), 1.50, 3.40, 0.18, 0.15, 0.0)
+    bmesh.ops.create_cone(
+        bm_stone, cap_ends=True, cap_tris=False, segments=24, radius1=2.95, radius2=2.95, depth=0.50,
+        matrix=Matrix.Translation((ox, oy, 5.72)),
+    )
+    bmesh.ops.create_cone(
+        bm_gold, cap_ends=True, cap_tris=False, segments=24, radius1=2.98, radius2=2.98, depth=0.08,
+        matrix=Matrix.Translation((ox, oy, 5.95)),
+    )
+    # Ribbed Hemisphere Dome (z=5.95..8.75m)
+    dome_rings, dome_segs = 8, 24
+    dome_r = 2.68
+    d_verts = []
+    for r_i in range(dome_rings):
+        phi = (math.pi * 0.48) * (r_i / float(dome_rings - 1))
+        rr = dome_r * math.cos(phi)
+        zz = 5.98 + dome_r * math.sin(phi)
+        d_verts.append([bm_stone.verts.new((ox + rr * math.cos(2.0 * math.pi * s / dome_segs), oy + rr * math.sin(2.0 * math.pi * s / dome_segs), zz)) for s in range(dome_segs)])
+    for r_i in range(dome_rings - 1):
+        for s in range(dome_segs):
+            sn = (s + 1) % dome_segs
+            bm_stone.faces.new((d_verts[r_i][s], d_verts[r_i][sn], d_verts[r_i + 1][sn], d_verts[r_i + 1][s]))
+    bmesh.ops.create_cone(
+        bm_gold, cap_ends=True, cap_tris=False, segments=12, radius1=0.14, radius2=0.02, depth=0.68,
+        matrix=Matrix.Translation((ox, oy, 9.00)),
+    )
+
+    # Far-right Classical Temple Belvedere Pavilion (+58 deg, r=22.5m)
+    bel_a = math.radians(58.0)
+    bx, by = 22.5 * math.sin(bel_a), 22.5 * math.cos(bel_a)
+    bel_rot = Matrix.Rotation(-bel_a, 4, "Z")
+    bmesh.ops.create_cube(
+        bm_stone, size=1.0,
+        matrix=Matrix.Translation((bx, by, 0.90)) @ bel_rot @ Matrix.Diagonal((6.20, 3.60, 1.20, 1.0)),
+    )
+    bmesh.ops.create_cube(
+        bm_stone, size=1.0,
+        matrix=Matrix.Translation((bx, by + 0.55, 3.60)) @ bel_rot @ Matrix.Diagonal((4.60, 1.80, 4.20, 1.0)),
+    )
+    for cx_off in (-2.45, -1.47, -0.49, 0.49, 1.47, 2.45):
+        world_p = Matrix.Translation((bx, by, 0.0)) @ bel_rot @ Vector((cx_off, -1.15, 0.0))
+        _add_fluted_column(bm_stone, bm_gold, world_p.x, world_p.y, 1.50, 3.45, 0.19, 0.16, -bel_a)
+    bmesh.ops.create_cube(
+        bm_stone, size=1.0,
+        matrix=Matrix.Translation((bx, by, 5.78)) @ bel_rot @ Matrix.Diagonal((6.10, 3.50, 0.56, 1.0)),
+    )
+    bmesh.ops.create_cube(
+        bm_gold, size=1.0,
+        matrix=Matrix.Translation((bx, by, 6.04)) @ bel_rot @ Matrix.Diagonal((6.16, 3.56, 0.08, 1.0)),
+    )
+    # Classical triangular pediment (z=6.08..7.85m)
+    n_ped = 8
+    for p_i in range(n_ped):
+        frac = p_i / float(n_ped - 1)
+        pw = 5.95 * (1.0 - 0.92 * frac)
+        pz = 6.18 + frac * 1.65
+        bmesh.ops.create_cube(
+            bm_stone, size=1.0,
+            matrix=Matrix.Translation((bx, by, pz)) @ bel_rot @ Matrix.Diagonal((pw, 3.30, 0.24, 1.0)),
+        )
 
     bmesh.ops.recalc_face_normals(bm_stone, faces=bm_stone.faces)
     bmesh.ops.recalc_face_normals(bm_gold, faces=bm_gold.faces)
     _make_mesh_obj(col, "ColonnadeLimestone", bm_stone, mats["ClassicalLimestone"], smooth=False)
     _make_mesh_obj(col, "ColonnadeGoldTrim", bm_gold, mats["BrushedGold"], smooth=True)
 
-    # 4) Distant moonlit hill skirt & clustered Mediterranean cypress silhouettes behind outer colonnade wings
+    # 5) Subtle dark moonlit terrain apron behind outer architecture (r=16..46m)
     bm_hills = bmesh.new()
     n_hill = 96
-    r_inner, r_outer = 12.0, 44.0
+    r_inner, r_outer = 15.8, 46.0
     ring_in, ring_out = [], []
     for i in range(n_hill):
         a = 2.0 * math.pi * i / n_hill
         sa, ca = math.sin(a), math.cos(a)
-        # Raise gentle distant ridge behind colonnade & wings, dip slightly toward front camera
-        back_w = max(0.0, ca * 0.8 + 0.2)
-        ridge_z = -0.8 + back_w * (1.85 + 0.75 * math.sin(a * 5.0 + 0.6) + 0.45 * math.cos(a * 9.0))
-        ring_in.append(bm_hills.verts.new((r_inner * sa, r_inner * ca, -0.55)))
+        back_w = max(0.0, ca * 0.75 + 0.25)
+        ridge_z = -0.6 + back_w * (1.55 + 0.55 * math.sin(a * 4.0 + 0.5) + 0.35 * math.cos(a * 7.0))
+        ring_in.append(bm_hills.verts.new((r_inner * sa, r_inner * ca, -0.45)))
         ring_out.append(bm_hills.verts.new((r_outer * sa, r_outer * ca, ridge_z)))
     for i in range(n_hill):
         inext = (i + 1) % n_hill
@@ -424,53 +830,18 @@ def _build_colonnade_and_landscape(
     bmesh.ops.recalc_face_normals(bm_hills, faces=bm_hills.faces)
     _make_mesh_obj(col, "DistantHillsStone", bm_hills, mats["AmphitheaterStone"], smooth=True)
 
-    bm_cypress = bmesh.new()
-    cypress_specs = [
-        (-86.0, 16.5, 5.6), (-77.0, 15.2, 6.4), (-70.0, 18.0, 5.2), (-63.0, 15.6, 6.6),
-        (-54.0, 17.2, 5.8), (-46.0, 16.0, 6.4), (-38.0, 18.8, 4.9), (-31.0, 21.0, 4.4),
-        (31.0, 21.0, 4.5), (38.0, 18.5, 5.0), (46.0, 16.2, 6.3), (55.0, 17.5, 5.7),
-        (63.0, 15.6, 6.5), (70.0, 18.2, 5.3), (78.0, 15.0, 6.2), (86.0, 16.8, 5.5),
-    ]
-    for ang_deg, dist, h in cypress_specs:
-        a = math.radians(ang_deg)
-        tx, ty = dist * math.sin(a), dist * math.cos(a)
-        base_r = 0.72 + 0.05 * h
-        n_rings, n_sec = 10, 12
-        c_rings = []
-        for rz_idx in range(n_rings):
-            u = rz_idx / float(n_rings - 1)
-            zz = -0.35 + u * h
-            # Tiered organic foliage bulge so cypress trees read like soft Mediterranean evergreens
-            tier_ripple = 1.0 + 0.10 * math.sin(u * 4.5 * math.pi)
-            rr = base_r * (math.sin(math.pi * (0.14 + 0.84 * u)) ** 0.78) * (1.0 - 0.58 * u) * tier_ripple
-            rr = max(0.06, rr)
-            rv = []
-            for s_idx in range(n_sec):
-                phi = 2.0 * math.pi * s_idx / n_sec
-                wob = 1.0 + 0.16 * math.sin(4.0 * phi + rz_idx * 1.3)
-                rv.append(bm_cypress.verts.new((tx + rr * wob * math.cos(phi), ty + rr * wob * math.sin(phi), zz)))
-            c_rings.append(rv)
-        for rz_idx in range(n_rings - 1):
-            r0, r1 = c_rings[rz_idx], c_rings[rz_idx + 1]
-            for s_idx in range(n_sec):
-                sn = (s_idx + 1) % n_sec
-                bm_cypress.faces.new((r0[s_idx], r0[sn], r1[sn], r1[s_idx]))
-        bm_cypress.faces.new(c_rings[-1])
-    bmesh.ops.recalc_face_normals(bm_cypress, faces=bm_cypress.faces)
-    _make_mesh_obj(col, "CypressSilhouettes", bm_cypress, mats["CypressSilhouette"], smooth=True)
-
 
 def build_riemann_night_amphitheater(
     mats: dict[str, bpy.types.Material],
 ) -> dict[str, list[bpy.types.Object]]:
-    """Build outdoor moonlit amphitheater terrace, colonnade, starry night sky & stage lighting."""
+    """Build outdoor moonlit amphitheater terrace, mosaics, classical arcade, starry sky & lighting."""
     scene = bpy.context.scene
     col = bpy.data.collections.new("RiemannNightAmphitheater")
     scene.collection.children.link(col)
 
     _setup_night_sky_world(scene, col)
 
-    # 1) Ground & Subterranean Podium (solid stone drum r=9.40m enclosing lift drop zones down to Z=-6.0m)
+    # 1) Ground & Subterranean Stage Drum (encloses mobile lift travel down to Z=-6.0m)
     bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=32.0, depth=0.40, location=(0.0, 0.0, -0.55))
     outer_ground = bpy.context.active_object
     outer_ground.name = "OuterNightTerrace"
@@ -510,12 +881,13 @@ def build_riemann_night_amphitheater(
     upper_trim.data.materials.append(mats["BrushedGold"])
     _link_exclusively(upper_trim, col)
 
-    # 2) Widened Organ Riser + 53-Division Compass Ring + Colonnade + Landscape
+    # 2) Organ Riser + Floor Mosaic + 53-Compass + Classical Architecture
     _build_organ_riser_stone(col, mats)
+    _build_amphitheater_floor_mosaic(col, mats)
     stage_mundi._build_harmonic_compass_ring(col, mats)
     _build_colonnade_and_landscape(col, mats)
 
-    # 3) Nocturnal Moonlight + Theatrical Amphitheater Lighting Rig
+    # 3) Nocturnal Moonlight + Architectural Arcade + Organ Reveal Lighting
     common._add_area_light(
         col,
         "MoonlightKey",
@@ -554,36 +926,37 @@ def build_riemann_night_amphitheater(
         color=(0.86, 0.91, 1.0),
         size=13.0,
     )
-    # Warm architectural sconces illuminating left & right stone colonnade wings
-    stage_mundi._add_spot_light(
-        col,
-        "ColonnadeWashL",
-        location=(-4.0, 1.5, 1.6),
-        target=(-7.8, 7.6, 3.0),
-        energy=1850.0,
-        color=(1.0, 0.76, 0.45),
-        spot_size_deg=75.0,
-        spot_blend=0.68,
-        radius=1.5,
-    )
-    stage_mundi._add_spot_light(
-        col,
-        "ColonnadeWashR",
-        location=(4.0, 1.5, 1.6),
-        target=(7.8, 7.6, 3.0),
-        energy=1850.0,
-        color=(1.0, 0.76, 0.45),
-        spot_size_deg=75.0,
-        spot_blend=0.68,
-        radius=1.5,
-    )
-    # Dedicated Organ reveal uplights (keyframed dynamically with Organ lift rise!)
+    for side, sx in (("L", -1.0), ("R", 1.0)):
+        stage_mundi._add_spot_light(
+            col,
+            f"ColonnadeWash{side}",
+            location=(sx * 4.0, 1.5, 1.6),
+            target=(sx * 7.8, 7.6, 3.0),
+            energy=1850.0,
+            color=(1.0, 0.76, 0.45),
+            spot_size_deg=75.0,
+            spot_blend=0.68,
+            radius=1.5,
+        )
+        # Warm architectural uplights grazing the outer arched Roman arcade gallery
+        stage_mundi._add_spot_light(
+            col,
+            f"ArcadeGlow{side}",
+            location=(sx * 10.6, 5.2, 1.8),
+            target=(sx * 13.5, 7.4, 4.2),
+            energy=1650.0,
+            color=(1.0, 0.72, 0.38),
+            spot_size_deg=85.0,
+            spot_blend=0.75,
+            radius=1.8,
+        )
+
     org_l = stage_mundi._add_spot_light(
         col,
         "OrganFrontUplightL",
         location=(-2.1, 2.5, 0.65),
         target=(-1.0, 5.4, 3.2),
-        energy=950.0,
+        energy=1050.0,
         color=(1.0, 0.80, 0.50),
         spot_size_deg=68.0,
         spot_blend=0.62,
@@ -594,19 +967,18 @@ def build_riemann_night_amphitheater(
         "OrganFrontUplightR",
         location=(2.1, 2.5, 0.65),
         target=(1.0, 5.4, 3.2),
-        energy=950.0,
+        energy=1050.0,
         color=(1.0, 0.80, 0.50),
         spot_size_deg=68.0,
         spot_blend=0.62,
         radius=0.8,
     )
-    # Astrolabe subtle front accent
     stage_mundi._add_spot_light(
         col,
         "AstrolabeAccent",
         location=(2.2, -5.0, 4.2),
         target=(4.65, 4.10, 3.63),
-        energy=680.0,
+        energy=720.0,
         color=(0.94, 0.96, 1.0),
         spot_size_deg=44.0,
         spot_blend=0.60,
@@ -640,30 +1012,86 @@ def _add_herald_projector_column(
     obj.parent = anchor_herald
 
 
-def _add_astrolabe_gallery_cradle(
+def _build_astrolabe_column(
     anchor_clock: bpy.types.Object,
     mats: dict[str, bpy.types.Material],
-) -> None:
-    """Add a gilded lower astronomical crescent cradle & star nodes beneath the elevated Astrolabe."""
+) -> bpy.types.Object:
+    """Build fluted classical Astronomical Column + rear brass gimbal yoke mounting the Astrolabe."""
     col = bpy.data.collections.get("HarmonicClock53EDO")
-    if col is None:
-        return
-    cz = harmonic_clock_53edo.DIAL_CENTER_Z
-    cradle_r = harmonic_clock_53edo.BEZEL_RADIUS + 0.14
+    assert col is not None, "Missing HarmonicClock53EDO collection"
+
+    bm_stone = bmesh.new()
     bm_gold = bmesh.new()
     bm_glow = bmesh.new()
 
+    cx, cy, _ = CLOCK_ANCHOR
+    rot_rad = math.radians(CLOCK_ROT_Z_DEG)
+    mat_rot = Matrix.Rotation(rot_rad, 4, "Z")
+
+    # Convert points in local unscaled pedestal space around (cx, cy) with rotation
+    def to_w(lx: float, ly: float, lz: float) -> Vector:
+        v = mat_rot @ Vector((lx, ly, 0.0))
+        return Vector((cx + v.x, cy + v.y, lz))
+
+    # 1) Stepped Octagonal Limestone & Brass Base Plinth on stage deck (z=0.09..0.38m)
+    def _add_oct_tier(z0: float, z1: float, r0: float, r1: float, bm: bmesh.types.BMesh) -> None:
+        v_b, v_t = [], []
+        for k in range(8):
+            a = (k + 0.5) * (2.0 * math.pi / 8.0) + rot_rad
+            ca, sa = math.cos(a), math.sin(a)
+            v_b.append(bm.verts.new((cx + r0 * ca, cy + r0 * sa, z0)))
+            v_t.append(bm.verts.new((cx + r1 * ca, cy + r1 * sa, z1)))
+        for k in range(8):
+            kn = (k + 1) % 8
+            bm.faces.new((v_b[k], v_b[kn], v_t[kn], v_t[k]))
+        bm.faces.new(list(reversed(v_b)))
+        bm.faces.new(v_t)
+
+    _add_oct_tier(STAGE_TOP_Z, STAGE_TOP_Z + 0.13, 0.56, 0.50, bm_stone)
+    _add_oct_tier(STAGE_TOP_Z + 0.13, STAGE_TOP_Z + 0.16, 0.51, 0.51, bm_gold)
+    _add_oct_tier(STAGE_TOP_Z + 0.16, STAGE_TOP_Z + 0.29, 0.45, 0.39, bm_stone)
+
+    # 2) Fluted Classical Column Shaft (z=0.38..1.42m) + Doric capital (z=1.42..1.66m, +46cm clear below 11:8 text!)
+    _add_fluted_column(bm_stone, bm_gold, cx, cy, STAGE_TOP_Z + 0.10, 1.04, 0.23, 0.19, rot_rad)
+
+    # 3) Swept BrushedGold Rear Yoke Stem & Crescent Cradle (offset y_local=+0.18m BEHIND dial text!)
+    dial_cz = CLOCK_ANCHOR[2] + harmonic_clock_53edo.DIAL_CENTER_Z * CLOCK_SCALE  # 3.636m
+    cradle_r = (harmonic_clock_53edo.BEZEL_RADIUS + 0.14) * CLOCK_SCALE         # 1.485m
+    bezel_r = harmonic_clock_53edo.BEZEL_RADIUS * CLOCK_SCALE                   # 1.264m
+    y_back = 0.18
+
+    # Curved yoke neck sweeping cleanly from column abacus top (0, 0, 1.66) back & up to crescent nadir (0, y_back, dial_cz - cradle_r)
+    neck_pts = [
+        to_w(0.0, 0.0, 1.64),
+        to_w(0.0, 0.08, 1.80),
+        to_w(0.0, y_back, 1.98),
+        to_w(0.0, y_back, dial_cz - cradle_r),
+    ]
+    for i in range(len(neck_pts) - 1):
+        p0, p1 = neck_pts[i], neck_pts[i + 1]
+        vec = p1 - p0
+        if vec.length > 1e-4:
+            q = vec.normalized().to_track_quat("Z", "Y").to_matrix().to_4x4()
+            bmesh.ops.create_cone(
+                bm_gold, cap_ends=True, cap_tris=False, segments=14,
+                radius1=0.068 - i * 0.012, radius2=0.056 - i * 0.010, depth=vec.length,
+                matrix=Matrix.Translation((p0 + p1) * 0.5) @ q,
+            )
+
+    # Crescent cradle arc (-146..-34 deg) behind dial face at y_local = +0.18m
     n_arc, n_tube = 32, 10
     arc_rings = []
     for i in range(n_arc + 1):
-        ang = math.radians(-148.0 + i * (116.0 / n_arc))
-        cpt = Vector((cradle_r * math.cos(ang), 0.0, cz + cradle_r * math.sin(ang)))
-        rad_dir = Vector((math.cos(ang), 0.0, math.sin(ang)))
-        y_dir = Vector((0.0, 1.0, 0.0))
+        ang = math.radians(-146.0 + i * (112.0 / n_arc))
+        lx = cradle_r * math.cos(ang)
+        lz = dial_cz + cradle_r * math.sin(ang)
+        cpt = to_w(lx, y_back, lz)
+        rad_dir = (mat_rot @ Vector((math.cos(ang), 0.0, math.sin(ang)))).normalized()
+        y_dir = (mat_rot @ Vector((0.0, 1.0, 0.0))).normalized()
         ring = []
         for j in range(n_tube):
             phi = 2.0 * math.pi * j / n_tube
-            pt = cpt + rad_dir * (0.016 * math.cos(phi)) + y_dir * (0.016 * math.sin(phi))
+            pt = cpt + rad_dir * (0.026 * math.cos(phi)) + y_dir * (0.026 * math.sin(phi))
             ring.append(bm_gold.verts.new(pt))
         arc_rings.append(ring)
     for i in range(n_arc):
@@ -674,21 +1102,39 @@ def _add_astrolabe_gallery_cradle(
     bm_gold.faces.new(list(reversed(arc_rings[0])))
     bm_gold.faces.new(arc_rings[-1])
 
-    for deg in (-148.0, -90.0, -32.0):
+    # Two side trunnion struts coming forward from crescent tips (+/-34 deg below horizontal) to grip the bezel rim
+    for deg in (-146.0, -34.0):
         ang = math.radians(deg)
-        pt = Vector((cradle_r * math.cos(ang), 0.0, cz + cradle_r * math.sin(ang)))
-        bmesh.ops.create_icosphere(
-            bm_glow,
-            subdivisions=1,
-            radius=0.028,
-            matrix=Matrix.Translation(pt),
+        p_outer = to_w(cradle_r * math.cos(ang), y_back, dial_cz + cradle_r * math.sin(ang))
+        p_bezel = to_w(bezel_r * math.cos(ang), 0.0, dial_cz + bezel_r * math.sin(ang))
+        vec = p_bezel - p_outer
+        q = vec.normalized().to_track_quat("Z", "Y").to_matrix().to_4x4()
+        bmesh.ops.create_cone(
+            bm_gold, cap_ends=True, cap_tris=False, segments=12,
+            radius1=0.026, radius2=0.022, depth=vec.length,
+            matrix=Matrix.Translation((p_outer + p_bezel) * 0.5) @ q,
         )
+        bmesh.ops.create_icosphere(
+            bm_glow, subdivisions=1, radius=0.042, matrix=Matrix.Translation(p_outer),
+        )
+    bmesh.ops.create_icosphere(
+        bm_glow, subdivisions=1, radius=0.044, matrix=Matrix.Translation(to_w(0.0, y_back, dial_cz - cradle_r)),
+    )
 
-    gold_obj = _make_mesh_obj(col, "AstrolabeGalleryCradle", bm_gold, mats["BrushedGold"], smooth=True)
-    glow_obj = _make_mesh_obj(col, "AstrolabeGalleryNodes", bm_glow, mats["LuminousElement"], smooth=False)
+    bmesh.ops.recalc_face_normals(bm_stone, faces=bm_stone.faces)
+    bmesh.ops.recalc_face_normals(bm_gold, faces=bm_gold.faces)
+    col_anchor = bpy.data.objects.new("AstrolabeColumn_Anchor", None)
+    col_anchor.empty_display_type = "PLAIN_AXES"
+    col_anchor.location = (0.0, 0.0, 0.0)
+    col.objects.link(col_anchor)
+
+    stone_obj = _make_mesh_obj(col, "AstrolabeColumnStone", bm_stone, mats["ClassicalLimestone"], smooth=False)
+    gold_obj = _make_mesh_obj(col, "AstrolabeColumnBrassYoke", bm_gold, mats["BrushedGold"], smooth=True)
+    glow_obj = _make_mesh_obj(col, "AstrolabeColumnStarNodes", bm_glow, mats["LuminousElement"], smooth=False)
     glow_obj.color = (1.0, 0.82, 0.35, 0.55)
-    gold_obj.parent = anchor_clock
-    glow_obj.parent = anchor_clock
+    for o in (stone_obj, gold_obj, glow_obj):
+        o.parent = col_anchor
+    return col_anchor
 
 
 def _build_lift_hatch(
@@ -700,40 +1146,20 @@ def _build_lift_hatch(
     *,
     shape: str = "circle",
     radius: float = 1.2,
-    box_size: tuple[float, float] = (5.05, 1.25),
 ) -> bpy.types.Object:
     """Build brass-trimmed floor lift hatch ring + glowing amber pit-motion collar."""
     cx, cy = center_xy
     bm_brass = bmesh.new()
     bm_glow = bmesh.new()
     segments = 48
-
-    if shape == "box":
-        hw, hd = box_size[0] * 0.5, box_size[1] * 0.5
-        # Chamfered stadium/rectangular perimeter points
-        pts_2d: list[tuple[float, float]] = []
-        cr = min(0.28, hd * 0.45)
-        corners = [
-            (cx + hw - cr, cy + hd - cr, 0.0, 90.0),
-            (cx - hw + cr, cy + hd - cr, 90.0, 180.0),
-            (cx - hw + cr, cy - hd + cr, 180.0, 270.0),
-            (cx + hw - cr, cy - hd + cr, 270.0, 360.0),
-        ]
-        for ccx, ccy, a0, a1 in corners:
-            for k in range(6):
-                ang = math.radians(a0 + (a1 - a0) * (k / 5.0))
-                pts_2d.append((ccx + cr * math.cos(ang), ccy + cr * math.sin(ang)))
-        _extrude_perimeter_collar(bm_brass, pts_2d, z_deck, half_w=0.045, h=0.014)
-        _extrude_perimeter_collar(bm_glow, pts_2d, z_deck + 0.004, half_w=0.018, h=0.008)
-    else:
-        n_sides = 8 if shape == "octagon" else segments
-        pts_2d = []
-        offset = (0.5 if shape == "octagon" else 0.0) * (2.0 * math.pi / n_sides)
-        for i in range(n_sides):
-            ang = offset + (2.0 * math.pi * i) / n_sides
-            pts_2d.append((cx + radius * math.cos(ang), cy + radius * math.sin(ang)))
-        _extrude_perimeter_collar(bm_brass, pts_2d, z_deck, half_w=0.040, h=0.012)
-        _extrude_perimeter_collar(bm_glow, pts_2d, z_deck + 0.004, half_w=0.016, h=0.008)
+    n_sides = 8 if shape == "octagon" else segments
+    pts_2d = []
+    offset = (0.5 if shape == "octagon" else 0.0) * (2.0 * math.pi / n_sides)
+    for i in range(n_sides):
+        ang = offset + (2.0 * math.pi * i) / n_sides
+        pts_2d.append((cx + radius * math.cos(ang), cy + radius * math.sin(ang)))
+    _extrude_perimeter_collar(bm_brass, pts_2d, z_deck, half_w=0.040, h=0.012)
+    _extrude_perimeter_collar(bm_glow, pts_2d, z_deck + 0.004, half_w=0.016, h=0.008)
 
     _make_mesh_obj(col, f"{name}_BrassHatch", bm_brass, mats["BrushedGold"], smooth=False)
     glow_obj = _make_mesh_obj(col, f"{name}_LiftGlow", bm_glow, mats["LuminousElement"], smooth=True)
@@ -826,10 +1252,8 @@ def _animate_stage_lift(
     fps: int,
     total_frames: int,
     drop_m: float,
-    *,
-    spot_lights: list[bpy.types.Object] | None = None,
 ) -> float:
-    """Keyframe Z-travel, amber lift glow, subterranean hide_render, and optional reveal lights."""
+    """Keyframe Z-travel, amber lift glow, and subterranean hide_render on mobile ensembles."""
     total_dur_s = float(full_tl["duration_s"])
     windows = _compute_active_windows(full_tl, track_ids, total_dur_s)
     z_up = float(anchor.location.z)
@@ -837,11 +1261,8 @@ def _animate_stage_lift(
 
     col = bpy.data.collections.get(col_name)
     child_meshes = [o for o in (col.objects if col else []) if o is not anchor and o.type == "MESH"]
-    light_base = [(lo, float(lo.data.energy)) for lo in (spot_lights or []) if lo and lo.data]
 
-    # Sample smoothly every 2 frames so smoothstep rise/descend + CONSTANT flat rests are rock solid
     sample_frames = sorted({1, total_frames, *range(1, total_frames + 1, 2)})
-    # Also include exact transitions if within clip
     for s0, s1 in windows:
         for edge_t in (
             s0 - LIFT_RISE_LEAD_S,
@@ -859,8 +1280,7 @@ def _animate_stage_lift(
     for fnum in sample_frames:
         abs_t = win_start_s + (fnum - 1) / float(fps)
         frac = _lift_height_frac_at_time(abs_t, windows)
-        z_cur = z_down + frac * drop_m
-        anchor.location.z = z_cur
+        anchor.location.z = z_down + frac * drop_m
         anchor.keyframe_insert(data_path="location", index=2, frame=fnum)
 
         moving = 0.005 < frac < 0.995
@@ -869,10 +1289,6 @@ def _animate_stage_lift(
         hatch_glow.keyframe_insert(data_path="color", frame=fnum)
         if not moving:
             const_glow.add(fnum)
-
-        for lo, e0 in light_base:
-            lo.data.energy = e0 * (0.20 + 0.80 * frac)
-            lo.data.keyframe_insert(data_path="energy", frame=fnum)
 
         hidden = frac <= 0.002
         if hidden != prev_hidden:
@@ -884,10 +1300,47 @@ def _animate_stage_lift(
     if const_glow:
         common.set_constant_segment(hatch_glow, "color", 3, const_glow)
 
-    # Set initial frame value cleanly
     init_frac = _lift_height_frac_at_time(win_start_s, windows)
     anchor.location.z = z_down + init_frac * drop_m
     return init_frac
+
+
+def _animate_organ_awakening_lights(
+    organ_lights: list[bpy.types.Object],
+    full_tl: dict[str, Any],
+    win_start_s: float,
+    win_dur_s: float,
+    fps: int,
+    total_frames: int,
+) -> None:
+    """Hold Organ uplights dim in moonlight before church_organ enters, then swell to full glory at IV.3."""
+    windows = _compute_active_windows(full_tl, {"church_organ"}, float(full_tl["duration_s"]))
+    base_energies = [(lo, float(lo.data.energy)) for lo in organ_lights if lo and lo.data]
+    if not base_energies:
+        return
+
+    def _light_scale(abs_t: float) -> float:
+        best = 0.14
+        for s0, s1 in windows:
+            t_in0, t_in1 = s0 - 0.35, s0 + 0.35
+            t_out0, t_out1 = s1 + 0.4, s1 + 2.4
+            if t_in1 <= abs_t <= t_out0:
+                return 1.0
+            if t_in0 < abs_t < t_in1:
+                u = (abs_t - t_in0) / (t_in1 - t_in0)
+                best = max(best, 0.14 + 0.86 * (u * u * (3.0 - 2.0 * u)))
+            elif t_out0 < abs_t < t_out1:
+                u = 1.0 - (abs_t - t_out0) / (t_out1 - t_out0)
+                best = max(best, 0.14 + 0.86 * (u * u * (3.0 - 2.0 * u)))
+        return best
+
+    sample_frames = sorted({1, total_frames, *range(1, total_frames + 1, 2)})
+    for fnum in sample_frames:
+        abs_t = win_start_s + (fnum - 1) / float(fps)
+        sc = _light_scale(abs_t)
+        for lo, e0 in base_energies:
+            lo.data.energy = e0 * sc
+            lo.data.keyframe_insert(data_path="energy", frame=fnum)
 
 
 def _verify_riemann_clearances(
@@ -902,9 +1355,9 @@ def _verify_riemann_clearances(
     scene.frame_set(check_f)
     stage_mundi._verify_anchors_and_clearances(anchors)
 
-    # Confirm Organ (X_max) vs Astrolabe (X_min) clean horizontal clearance
     bpy.context.view_layer.update()
-    def _x_bounds(anc: bpy.types.Object, cname: str) -> tuple[float, float, float, float]:
+
+    def _bounds(anc: bpy.types.Object, cname: str) -> tuple[float, float, float, float]:
         col = bpy.data.collections.get(cname)
         xs, zs = [], []
         for obj in col.objects:
@@ -917,13 +1370,13 @@ def _verify_riemann_clearances(
                     zs.append(p.z)
         return min(xs), max(xs), min(zs), max(zs)
 
-    ox0, ox1, oz0, oz1 = _x_bounds(anchor_organ, "OrganTimpani53EDO")
-    cx0, cx1, cz0, cz1 = _x_bounds(anchor_clock, "HarmonicClock53EDO")
+    ox0, ox1, oz0, oz1 = _bounds(anchor_organ, "OrganTimpani53EDO")
+    cx0, cx1, cz0, cz1 = _bounds(anchor_clock, "HarmonicClock53EDO")
     gap_x = cx0 - ox1
     print(
-        f"[stage_riemann] Elevated Astrolabe vs 3-Tower Organ: "
+        f"[stage_riemann] Mounted Astrolabe Column vs 3-Tower Organ: "
         f"Organ X=[{ox0:.2f},{ox1:.2f}] Z=[{oz0:.2f},{oz1:.2f}] | "
-        f"Astrolabe X=[{cx0:.2f},{cx1:.2f}] Z=[{cz0:.2f},{cz1:.2f}] gap_x={gap_x:+.2f}m"
+        f"Astrolabe+Col X=[{cx0:.2f},{cx1:.2f}] Z=[{cz0:.2f},{cz1:.2f}] gap_x={gap_x:+.2f}m"
     )
     if gap_x < 0.35:
         print(f"[stage_riemann] WARNING: Astrolabe horizontal gap beside Organ is tight ({gap_x:.2f}m)")
@@ -931,7 +1384,7 @@ def _verify_riemann_clearances(
 
 
 def _setup_riemann_camera(total_frames: int) -> bpy.types.Object:
-    """Frame nocturnal stone amphitheater, 3-tower Organ reveal, and upper-right Astrolabe."""
+    """Frame nocturnal classical amphitheater, permanent 3-tower Organ awakening, and mounted Astrolabe Column."""
     tx, ty, _ = RIEMANN_CAMERA_TARGET
 
     def polar(az_deg: float, dist: float, z: float) -> tuple[float, float, float]:
@@ -969,7 +1422,7 @@ def build_scene(
     dur_s: float = 10.0,
     full: bool = False,
 ) -> tuple[dict[str, Any], Path]:
-    """Assemble Ode to the Riemann Hypothesis in an Outdoor Night Amphitheater with dynamic lifts."""
+    """Assemble Ode to the Riemann Hypothesis in an Outdoor Classical Amphitheater."""
     fps = 24
     scene = common.reset_scene(fps=fps, res_x=1920, res_y=1080, taa_samples=8)
     scene.view_settings.exposure = -0.26
@@ -999,11 +1452,10 @@ def build_scene(
     scene.frame_start = 1
     scene.frame_end = total_frames
 
-    # Dedicated collection holding floor brass hatches & lift glow collars
     lift_col = bpy.data.collections.new("StageLiftHatches")
     scene.collection.children.link(lift_col)
 
-    # 1) Rear Riser Center: Wide 3-Tower Concert Organ (separate lift for dramatic IV.3 rise!)
+    # 1) Rear Riser Center: Permanent 3-Tower Concert Organ (stationary, awakened by uplights at IV.3)
     organ_tracks = {"church_organ"}
     anchor_organ = organ_timpani_53edo.build_instrument(
         mats,
@@ -1015,17 +1467,9 @@ def build_scene(
         include_organ=True,
         include_timpani=False,
     )
-    hatch_organ = _build_lift_hatch(
-        lift_col,
-        mats,
-        "OrganHatch",
-        (0.0, 5.75),
-        ORGAN_RISER_TOP_Z,
-        shape="box",
-        box_size=(5.08, 1.32),
-    )
+    _animate_organ_awakening_lights(rig_info["organ_lights"], full_tl, start_s, dur_s, fps, total_frames)
 
-    # 2) Rear Riser Front: 4 Copper 53-EDO Timpani (independent lift in front of Organ)
+    # 2) Rear Riser Front: 4 Copper 53-EDO Timpani on floor stage lift
     timpani_tracks = {"timpani"}
     anchor_timpani = organ_timpani_53edo.build_instrument(
         mats,
@@ -1036,17 +1480,9 @@ def build_scene(
         include_organ=False,
         include_timpani=True,
     )
-    hatch_timpani = _build_lift_hatch(
-        lift_col,
-        mats,
-        "TimpaniHatch",
-        (0.0, 4.18),
-        ORGAN_RISER_TOP_Z,
-        shape="circle",
-        radius=1.35,
-    )
+    hatch_timpani = _build_lift_hatch(lift_col, mats, "TimpaniHatch", (0.0, 4.18), ORGAN_RISER_TOP_Z, radius=1.35)
 
-    # 3) Elevated Floating Gallery (Upper-Right beside Organ towers): The Astrolabe of 53
+    # 3) Mounted Astronomical Clock Column (Stage-Right): The Astrolabe of 53 on fluted column + yoke
     clock_tl = common.slice_timeline(
         full_tl,
         start_s,
@@ -1073,7 +1509,7 @@ def build_scene(
         include_stand=False,
         orientation="vertical",
     )
-    _add_astrolabe_gallery_cradle(anchor_clock, mats)
+    col_anchor_clock = _build_astrolabe_column(anchor_clock, mats)
 
     # 4) Center Stage Showcase: The Herald & The Oracle
     herald_tracks = {"ai_strip", "ai_architect"}
@@ -1151,21 +1587,21 @@ def build_scene(
     )
     hatch_guitar = _build_lift_hatch(lift_col, mats, "GuitarHatch", (2.25, -2.45), STAGE_TOP_Z, radius=0.85)
 
-    # Keyframe score-driven mechanical stage lifts across all 8 stage sections
+    # Keyframe score-driven stage lifts on the 7 mobile ensembles (Organ stays permanently grounded!)
     lift_specs = [
-        ("organ", anchor_organ, "OrganTimpani53EDO", hatch_organ, organ_tracks, 5.20, rig_info["organ_lights"]),
-        ("timpani", anchor_timpani, "TimpaniQuartet53EDO", hatch_timpani, timpani_tracks, 1.50, None),
-        ("herald", anchor_herald, "HeraldOracleAI", hatch_herald, herald_tracks, 2.50, None),
-        ("piano", anchor_piano, "BosanquetPiano", hatch_piano, piano_tracks, 2.30, None),
-        ("harp", anchor_harp, "AlexandrianArchHarp", hatch_harp, harp_tracks, 2.50, None),
-        ("winds", anchor_winds, "WindsBrassConsort", hatch_winds, winds_tracks, 1.70, None),
-        ("viol", anchor_viol, "ConcertViolDuo", hatch_viol, viol_tracks, 2.00, None),
-        ("guitar", anchor_guitar, "Guitar53EDO", hatch_guitar, guitar_tracks, 1.40, None),
+        ("timpani", anchor_timpani, "TimpaniQuartet53EDO", hatch_timpani, timpani_tracks, 1.50),
+        ("herald", anchor_herald, "HeraldOracleAI", hatch_herald, herald_tracks, 2.50),
+        ("piano", anchor_piano, "BosanquetPiano", hatch_piano, piano_tracks, 2.30),
+        ("harp", anchor_harp, "AlexandrianArchHarp", hatch_harp, harp_tracks, 2.50),
+        ("winds", anchor_winds, "WindsBrassConsort", hatch_winds, winds_tracks, 1.70),
+        ("viol", anchor_viol, "ConcertViolDuo", hatch_viol, viol_tracks, 2.00),
+        ("guitar", anchor_guitar, "Guitar53EDO", hatch_guitar, guitar_tracks, 1.40),
     ]
-    for label, anc, cname, hatch, trks, drop_m, lights in lift_specs:
-        f0 = _animate_stage_lift(anc, cname, hatch, full_tl, trks, start_s, dur_s, fps, total_frames, drop_m, spot_lights=lights)
+    for label, anc, cname, hatch, trks, drop_m in lift_specs:
+        f0 = _animate_stage_lift(anc, cname, hatch, full_tl, trks, start_s, dur_s, fps, total_frames, drop_m)
         print(f"[stage_riemann] Lift {label:8s} drop={drop_m:.2f}m init_pose={f0:.2f}")
 
+    # Temporary reparent col_anchor_clock inside HarmonicClock53EDO check only after verifying clock anchor cleanly
     _verify_riemann_clearances(
         [
             ("organ", anchor_organ, "OrganTimpani53EDO"),
@@ -1181,6 +1617,7 @@ def build_scene(
         anchor_clock,
         fps,
     )
+    del col_anchor_clock  # attached into HarmonicClock53EDO collection cleanly
 
     _setup_riemann_camera(total_frames)
     return win_tl, wav_path
@@ -1212,10 +1649,10 @@ def main() -> None:
 
     if args.stills_only:
         frame_specs = [
-            ("lift_start", 1),
-            ("lift_mid", common.sec_to_frame(1.4, fps)),
-            ("triumph", common.sec_to_frame(3.2, fps)),
-            ("climax", common.sec_to_frame(7.8, fps)),
+            ("quiet_oracle", 1),
+            ("awakening", common.sec_to_frame(2.9, fps)),
+            ("triumph", common.sec_to_frame(5.5, fps)),
+            ("climax", common.sec_to_frame(8.5, fps)),
         ]
         t0 = time.perf_counter()
         rendered = common.render_diagnostic_stills(frame_specs, STILLS_DIR, "diag_riemann")
