@@ -18,7 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from blender_gallery import common, stage_mundi
+from blender_gallery import common, program_scroll, stage_mundi
 from blender_gallery.instruments import (
     guitar_53edo,
     harmonic_clock_53edo,
@@ -1676,6 +1676,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--stills-only", action="store_true", help="Save .blend and render 4 diagnostic PNGs")
     parser.add_argument("--render-video", action="store_true", help="Render H.264 MP4, VP9 WebM, and poster JPEG")
     parser.add_argument("--resume", action="store_true", help="Resume interrupted frame sequence render without wiping completed JPEGs")
+    parser.add_argument("--no-scroll", action="store_true", help="Disable the Rolling Program Scroll overlay")
     return parser.parse_args(argv)
 
 
@@ -1722,6 +1723,16 @@ def main() -> None:
             f"({per_frame:.2f}s/frame): {[str(p) for p in rendered]}"
         )
     elif args.render_video:
+        scroll_spec = None
+        if not args.no_scroll:
+            scroll_start = 0.0 if args.full else float(args.start_sec)
+            scroll_dur = float(timeline["duration_s"]) if args.full else float(args.duration_sec)
+            scroll_spec = program_scroll.build_scroll_spec(
+                SCORE_PATH,
+                start_s=scroll_start,
+                dur_s=scroll_dur,
+                total_score_dur_s=915.33 if args.full else None,
+            )
         common.render_video(
             webm_path,
             wav_path,
@@ -1730,6 +1741,7 @@ def main() -> None:
             fps=fps,
             resume=args.resume,
             poster_frac=(0.86 if args.full else 0.45),
+            scroll_spec=scroll_spec,
         )
 
 

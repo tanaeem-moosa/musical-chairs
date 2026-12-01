@@ -596,11 +596,14 @@ def render_video(
     keep_frames: bool = False,
     resume: bool = False,
     poster_frac: float = 0.45,
+    scroll_spec: dict[str, Any] | None = None,
 ) -> Path:
     """Render JPEG Q96 sequence in EEVEE Next GPU, encode BT.709 TV-range MP4 + WebM + poster."""
     scene = bpy.context.scene
     scene.frame_start = 1
     scene.frame_end = total_frames
+    res_x = int(scene.render.resolution_x)
+    res_y = int(scene.render.resolution_y)
 
     digits = 5 if total_frames >= 10000 else 4
     frames_dir = Path(tmp_frames_dir)
@@ -631,6 +634,14 @@ def render_video(
     scene.render.filepath = str(frames_dir / f"frame_{'#' * digits}")
     bpy.ops.render.render(animation=True)
 
+    scroll_png: Path | None = None
+    scroll_ass: Path | None = None
+    if scroll_spec is not None:
+        from blender_gallery import program_scroll
+
+        scroll_png = program_scroll.generate_scroll_frame_png(frames_dir / "_scroll_frame.png", res_x, res_y)
+        scroll_ass = program_scroll.write_scroll_ass(scroll_spec, frames_dir / "_scroll.ass", res_x, res_y)
+
     # Extract a crisp representative poster JPEG before removing frames
     rep_idx = max(1, min(total_frames, int(round(total_frames * poster_frac))))
     rep_frame = frames_dir / f"frame_{rep_idx:0{digits}d}.jpg"
@@ -638,10 +649,21 @@ def render_video(
         jpgs = sorted(frames_dir.glob("frame_*.jpg"))
         rep_frame = jpgs[len(jpgs) // 2] if jpgs else rep_frame
     if rep_frame.exists():
-        subprocess.run(
-            ["ffmpeg", "-y", "-i", str(rep_frame), "-q:v", "3", str(poster_path)],
-            check=True,
-        )
+        if scroll_png is not None and scroll_ass is not None:
+            from blender_gallery import program_scroll
+
+            program_scroll.burn_scroll_onto_poster(
+                rep_frame,
+                poster_path,
+                scroll_png,
+                scroll_ass,
+                max(0.0, (rep_idx - 1) / float(fps)),
+            )
+        else:
+            subprocess.run(
+                ["ffmpeg", "-y", "-i", str(rep_frame), "-q:v", "3", str(poster_path)],
+                check=True,
+            )
 
     bt709_vf = "scale=in_range=full:out_range=limited,format=yuv420p"
     color_flags = [
@@ -652,15 +674,25 @@ def render_video(
     ]
     seq_pattern = str(frames_dir / f"frame_%0{digits}d.jpg")
 
+    if scroll_png is not None and scroll_ass is not None:
+        ass_escaped = str(scroll_ass).replace("\\", "/").replace(":", "\\:")
+        video_inputs = ["-i", seq_pattern, "-i", str(wav_path), "-i", str(scroll_png)]
+        video_filter = [
+            "-filter_complex",
+            f"[0:v][2:v]overlay=0:0:format=auto,ass='{ass_escaped}',{bt709_vf}[vout]",
+            "-map", "[vout]",
+            "-map", "1:a",
+        ]
+    else:
+        video_inputs = ["-i", seq_pattern, "-i", str(wav_path)]
+        video_filter = ["-vf", bt709_vf]
+
     cmd_mp4 = [
         "ffmpeg",
         "-y",
         "-framerate",
         str(fps),
-        "-i",
-        seq_pattern,
-        "-i",
-        str(wav_path),
+        *video_inputs,
         "-c:v",
         "libx264",
         "-profile:v",
@@ -671,8 +703,7 @@ def render_video(
         "20",
         "-preset",
         "medium",
-        "-vf",
-        bt709_vf,
+        *video_filter,
         *color_flags,
         "-movflags",
         "+faststart",
@@ -691,10 +722,7 @@ def render_video(
         "-y",
         "-framerate",
         str(fps),
-        "-i",
-        seq_pattern,
-        "-i",
-        str(wav_path),
+        *video_inputs,
         "-c:v",
         "libvpx-vp9",
         "-crf",
@@ -706,8 +734,7 @@ def render_video(
         "-tile-columns",
         "2",
         *vp9_speed,
-        "-vf",
-        bt709_vf,
+        *video_filter,
         *color_flags,
         "-c:a",
         "libopus",
