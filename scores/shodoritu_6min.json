@@ -1,0 +1,5331 @@
+{
+  "title": "Shodoritu (ষড়ঋতু) — Six Seasons of Bangladesh in 53-EDO",
+  "description": "An atmospheric, seamlessly loopable ~6-minute (360s) 53-EDO symphonic poem sweeping across the six seasons of Bangladesh — Grishmo (Summer Bhairav dusk & Kalboishakhi gust), Borsha (Monsoon Megh Malhar raindrops & longing), Shorot (Autumn Yaman river glow), Hemonto (Harvest Khamaj Baul warmth), Sheet (Winter Bhairavi fog solitude), and Boshonto (Spring Basant petal bloom returning seamlessly into Summer's opening Sa drone).",
+  "sample_rate": 48000,
+  "tail_seconds": 4.5,
+  "reverb_rt60": 2.4,
+  "end_silence_seconds": 0.0,
+  "tempo": [
+    {
+      "beat": 0.0,
+      "bpm": 68.0
+    },
+    {
+      "beat": 16.0,
+      "bpm": 68.0
+    },
+    {
+      "beat": 40.0,
+      "bpm": 78.0
+    },
+    {
+      "beat": 58.0,
+      "bpm": 76.0
+    },
+    {
+      "beat": 76.0,
+      "bpm": 72.0
+    },
+    {
+      "beat": 100.0,
+      "bpm": 84.0
+    },
+    {
+      "beat": 132.0,
+      "bpm": 82.0
+    },
+    {
+      "beat": 156.0,
+      "bpm": 76.0
+    },
+    {
+      "beat": 184.0,
+      "bpm": 84.0
+    },
+    {
+      "beat": 220.0,
+      "bpm": 82.0
+    },
+    {
+      "beat": 236.0,
+      "bpm": 80.0
+    },
+    {
+      "beat": 264.0,
+      "bpm": 94.0
+    },
+    {
+      "beat": 304.0,
+      "bpm": 90.0
+    },
+    {
+      "beat": 324.0,
+      "bpm": 82.0
+    },
+    {
+      "beat": 340.0,
+      "bpm": 58.0
+    },
+    {
+      "beat": 368.0,
+      "bpm": 58.0
+    },
+    {
+      "beat": 384.0,
+      "bpm": 64.0
+    },
+    {
+      "beat": 416.0,
+      "bpm": 92.0
+    },
+    {
+      "beat": 440.0,
+      "bpm": 76.0
+    },
+    {
+      "beat": 452.0,
+      "bpm": 68.0
+    },
+    {
+      "beat": 460.0,
+      "bpm": 68.0
+    }
+  ],
+  "sections": [
+    {
+      "beat": 0.0,
+      "title": "I. Grishmo (গ্রীষ্ম) — Summer Dusk & Kalboishakhi"
+    },
+    {
+      "beat": 76.0,
+      "title": "II. Borsha (বর্ষা) — Monsoon Megh Malhar & Longing"
+    },
+    {
+      "beat": 156.0,
+      "title": "III. Shorot (শরৎ) — Clear Autumn Skies & Bhatiali"
+    },
+    {
+      "beat": 236.0,
+      "title": "IV. Hemonto (হেমন্ত) — Harvest Gold & Baul Spirit"
+    },
+    {
+      "beat": 324.0,
+      "title": "V. Sheet (শীত) — Winter Mist & Frost Dew"
+    },
+    {
+      "beat": 384.0,
+      "title": "VI. Boshonto (বসন্ত) — Spring Bloom & Eternal Return"
+    }
+  ],
+  "tracks": [
+    {
+      "id": "ektara",
+      "name": "Ektara (Gourd Drone & Meend)",
+      "instrument": "ektara",
+      "gain": 0.92,
+      "notes": [
+        {
+          "beat": 0.0,
+          "dur": 3.68,
+          "step": -53,
+          "vel": 0.368
+        },
+        {
+          "beat": 4.0,
+          "dur": 3.68,
+          "step": -22,
+          "vel": 0.393
+        },
+        {
+          "beat": 8.0,
+          "dur": 3.68,
+          "step": -53,
+          "vel": 0.399,
+          "meend_cents": 18.0
+        },
+        {
+          "beat": 12.0,
+          "dur": 3.68,
+          "step": -22,
+          "vel": 0.382,
+          "meend_cents": -14.0
+        },
+        {
+          "beat": 16.0,
+          "dur": 3.68,
+          "step": -53,
+          "vel": 0.354
+        },
+        {
+          "beat": 20.0,
+          "dur": 3.68,
+          "step": -22,
+          "vel": 0.337
+        },
+        {
+          "beat": 24.0,
+          "dur": 3.68,
+          "step": -53,
+          "vel": 0.343,
+          "meend_cents": 18.0
+        },
+        {
+          "beat": 28.0,
+          "dur": 3.68,
+          "step": -22,
+          "vel": 0.369,
+          "meend_cents": -14.0
+        },
+        {
+          "beat": 32.0,
+          "dur": 3.68,
+          "step": -53,
+          "vel": 0.393
+        },
+        {
+          "beat": 36.0,
+          "dur": 3.68,
+          "step": -22,
+          "vel": 0.399
+        },
+        {
+          "beat": 40.0,
+          "dur": 3.68,
+          "step": -53,
+          "vel": 0.381,
+          "meend_cents": 18.0
+        },
+        {
+          "beat": 44.0,
+          "dur": 3.68,
+          "step": 0,
+          "vel": 0.353,
+          "meend_cents": -14.0
+        },
+        {
+          "beat": 48.0,
+          "dur": 3.68,
+          "step": -53,
+          "vel": 0.337
+        },
+        {
+          "beat": 52.0,
+          "dur": 3.68,
+          "step": 0,
+          "vel": 0.344
+        },
+        {
+          "beat": 56.0,
+          "dur": 3.68,
+          "step": -53,
+          "vel": 0.369,
+          "meend_cents": 18.0
+        },
+        {
+          "beat": 60.0,
+          "dur": 3.68,
+          "step": -22,
+          "vel": 0.394,
+          "meend_cents": -14.0
+        },
+        {
+          "beat": 64.0,
+          "dur": 3.68,
+          "step": -53,
+          "vel": 0.399
+        },
+        {
+          "beat": 68.0,
+          "dur": 3.68,
+          "step": -22,
+          "vel": 0.381
+        },
+        {
+          "beat": 72.0,
+          "dur": 3.68,
+          "step": -53,
+          "vel": 0.353,
+          "meend_cents": 18.0
+        },
+        {
+          "beat": 236.0,
+          "dur": 1.84,
+          "step": -52,
+          "vel": 0.478
+        },
+        {
+          "beat": 238.0,
+          "dur": 1.84,
+          "step": 1,
+          "vel": 0.511
+        },
+        {
+          "beat": 240.0,
+          "dur": 1.84,
+          "step": -52,
+          "vel": 0.519,
+          "meend_cents": 18.0
+        },
+        {
+          "beat": 242.0,
+          "dur": 1.84,
+          "step": 1,
+          "vel": 0.496,
+          "meend_cents": -14.0
+        },
+        {
+          "beat": 244.0,
+          "dur": 1.84,
+          "step": -52,
+          "vel": 0.46
+        },
+        {
+          "beat": 246.0,
+          "dur": 1.84,
+          "step": 1,
+          "vel": 0.438
+        },
+        {
+          "beat": 248.0,
+          "dur": 1.84,
+          "step": -52,
+          "vel": 0.446,
+          "meend_cents": 18.0
+        },
+        {
+          "beat": 250.0,
+          "dur": 1.84,
+          "step": 1,
+          "vel": 0.479,
+          "meend_cents": -14.0
+        },
+        {
+          "beat": 252.0,
+          "dur": 1.84,
+          "step": -52,
+          "vel": 0.511
+        },
+        {
+          "beat": 254.0,
+          "dur": 1.84,
+          "step": 1,
+          "vel": 0.519
+        },
+        {
+          "beat": 256.0,
+          "dur": 1.84,
+          "step": -52,
+          "vel": 0.496,
+          "meend_cents": 18.0
+        },
+        {
+          "beat": 258.0,
+          "dur": 1.84,
+          "step": 1,
+          "vel": 0.459,
+          "meend_cents": -14.0
+        },
+        {
+          "beat": 260.0,
+          "dur": 1.84,
+          "step": -53,
+          "vel": 0.438
+        },
+        {
+          "beat": 262.0,
+          "dur": 1.84,
+          "step": 0,
+          "vel": 0.447
+        },
+        {
+          "beat": 264.0,
+          "dur": 1.84,
+          "step": -53,
+          "vel": 0.48,
+          "meend_cents": 18.0
+        },
+        {
+          "beat": 266.0,
+          "dur": 1.84,
+          "step": 0,
+          "vel": 0.512,
+          "meend_cents": -14.0
+        },
+        {
+          "beat": 268.0,
+          "dur": 1.84,
+          "step": -53,
+          "vel": 0.519
+        },
+        {
+          "beat": 270.0,
+          "dur": 1.84,
+          "step": 0,
+          "vel": 0.495
+        },
+        {
+          "beat": 272.0,
+          "dur": 1.84,
+          "step": -53,
+          "vel": 0.459,
+          "meend_cents": 18.0
+        },
+        {
+          "beat": 274.0,
+          "dur": 1.84,
+          "step": 0,
+          "vel": 0.437,
+          "meend_cents": -14.0
+        },
+        {
+          "beat": 276.0,
+          "dur": 1.84,
+          "step": -53,
+          "vel": 0.447
+        },
+        {
+          "beat": 278.0,
+          "dur": 1.84,
+          "step": 0,
+          "vel": 0.48
+        },
+        {
+          "beat": 280.0,
+          "dur": 1.84,
+          "step": -53,
+          "vel": 0.512,
+          "meend_cents": 18.0
+        },
+        {
+          "beat": 282.0,
+          "dur": 1.84,
+          "step": 0,
+          "vel": 0.518,
+          "meend_cents": -14.0
+        },
+        {
+          "beat": 284.0,
+          "dur": 1.84,
+          "step": -53,
+          "vel": 0.494
+        },
+        {
+          "beat": 286.0,
+          "dur": 1.84,
+          "step": -22,
+          "vel": 0.458
+        },
+        {
+          "beat": 288.0,
+          "dur": 1.84,
+          "step": -53,
+          "vel": 0.437,
+          "meend_cents": 18.0
+        },
+        {
+          "beat": 290.0,
+          "dur": 1.84,
+          "step": -22,
+          "vel": 0.448,
+          "meend_cents": -14.0
+        },
+        {
+          "beat": 292.0,
+          "dur": 1.84,
+          "step": -53,
+          "vel": 0.481
+        },
+        {
+          "beat": 294.0,
+          "dur": 1.84,
+          "step": -22,
+          "vel": 0.513
+        },
+        {
+          "beat": 296.0,
+          "dur": 1.84,
+          "step": -53,
+          "vel": 0.518,
+          "meend_cents": 18.0
+        },
+        {
+          "beat": 298.0,
+          "dur": 1.84,
+          "step": -22,
+          "vel": 0.494,
+          "meend_cents": -14.0
+        },
+        {
+          "beat": 300.0,
+          "dur": 1.84,
+          "step": -53,
+          "vel": 0.458
+        },
+        {
+          "beat": 302.0,
+          "dur": 1.84,
+          "step": -22,
+          "vel": 0.437
+        },
+        {
+          "beat": 304.0,
+          "dur": 1.84,
+          "step": -53,
+          "vel": 0.448,
+          "meend_cents": 18.0
+        },
+        {
+          "beat": 306.0,
+          "dur": 1.84,
+          "step": -22,
+          "vel": 0.482,
+          "meend_cents": -14.0
+        },
+        {
+          "beat": 308.0,
+          "dur": 1.84,
+          "step": -53,
+          "vel": 0.513
+        },
+        {
+          "beat": 310.0,
+          "dur": 1.84,
+          "step": -22,
+          "vel": 0.518
+        },
+        {
+          "beat": 312.0,
+          "dur": 1.84,
+          "step": -53,
+          "vel": 0.493,
+          "meend_cents": 18.0
+        },
+        {
+          "beat": 314.0,
+          "dur": 1.84,
+          "step": -22,
+          "vel": 0.457,
+          "meend_cents": -14.0
+        },
+        {
+          "beat": 316.0,
+          "dur": 1.84,
+          "step": -53,
+          "vel": 0.437
+        },
+        {
+          "beat": 318.0,
+          "dur": 1.84,
+          "step": -22,
+          "vel": 0.449
+        },
+        {
+          "beat": 320.0,
+          "dur": 1.84,
+          "step": -53,
+          "vel": 0.483,
+          "meend_cents": 18.0
+        },
+        {
+          "beat": 322.0,
+          "dur": 1.84,
+          "step": -22,
+          "vel": 0.513,
+          "meend_cents": -14.0
+        },
+        {
+          "beat": 440.0,
+          "dur": 3.68,
+          "step": -52,
+          "vel": 0.368
+        },
+        {
+          "beat": 444.0,
+          "dur": 3.68,
+          "step": -22,
+          "vel": 0.393
+        },
+        {
+          "beat": 448.0,
+          "dur": 3.68,
+          "step": -53,
+          "vel": 0.399,
+          "meend_cents": 18.0
+        },
+        {
+          "beat": 452.0,
+          "dur": 3.68,
+          "step": -22,
+          "vel": 0.382,
+          "meend_cents": -14.0
+        },
+        {
+          "beat": 456.0,
+          "dur": 3.68,
+          "step": -53,
+          "vel": 0.354
+        }
+      ]
+    },
+    {
+      "id": "dotara",
+      "name": "Dotara (Bengal 4-String Lute)",
+      "instrument": "dotara",
+      "gain": 0.92,
+      "notes": [
+        {
+          "beat": 158.0,
+          "dur": 1.3,
+          "step": -53,
+          "vel": 0.48
+        },
+        {
+          "beat": 159.5,
+          "dur": 0.9,
+          "step": -22,
+          "vel": 0.408
+        },
+        {
+          "beat": 160.5,
+          "dur": 1.2,
+          "step": 17,
+          "vel": 0.442
+        },
+        {
+          "beat": 162.0,
+          "dur": 1.4,
+          "step": 0,
+          "vel": 0.374
+        },
+        {
+          "beat": 163.5,
+          "dur": 1.0,
+          "step": -22,
+          "vel": 0.394
+        },
+        {
+          "beat": 164.75,
+          "dur": 0.9,
+          "step": 17,
+          "vel": 0.36
+        },
+        {
+          "beat": 166.0,
+          "dur": 1.3,
+          "step": -53,
+          "vel": 0.48
+        },
+        {
+          "beat": 167.5,
+          "dur": 0.9,
+          "step": -22,
+          "vel": 0.408
+        },
+        {
+          "beat": 168.5,
+          "dur": 1.2,
+          "step": 17,
+          "vel": 0.442
+        },
+        {
+          "beat": 170.0,
+          "dur": 1.4,
+          "step": 0,
+          "vel": 0.374
+        },
+        {
+          "beat": 171.5,
+          "dur": 1.0,
+          "step": -22,
+          "vel": 0.394
+        },
+        {
+          "beat": 172.75,
+          "dur": 0.9,
+          "step": 17,
+          "vel": 0.36
+        },
+        {
+          "beat": 174.0,
+          "dur": 1.3,
+          "step": -53,
+          "vel": 0.48
+        },
+        {
+          "beat": 175.5,
+          "dur": 0.9,
+          "step": -22,
+          "vel": 0.408
+        },
+        {
+          "beat": 176.5,
+          "dur": 1.2,
+          "step": 17,
+          "vel": 0.442
+        },
+        {
+          "beat": 178.0,
+          "dur": 1.4,
+          "step": 0,
+          "vel": 0.374
+        },
+        {
+          "beat": 179.5,
+          "dur": 0.46,
+          "step": -22,
+          "vel": 0.394
+        },
+        {
+          "beat": 180.75,
+          "dur": 0.9,
+          "step": 27,
+          "vel": 0.36
+        },
+        {
+          "beat": 182.0,
+          "dur": 1.3,
+          "step": -43,
+          "vel": 0.48
+        },
+        {
+          "beat": 183.5,
+          "dur": 0.9,
+          "step": -12,
+          "vel": 0.408
+        },
+        {
+          "beat": 184.5,
+          "dur": 1.2,
+          "step": 27,
+          "vel": 0.442
+        },
+        {
+          "beat": 186.0,
+          "dur": 1.4,
+          "step": 10,
+          "vel": 0.374
+        },
+        {
+          "beat": 187.5,
+          "dur": 1.0,
+          "step": -12,
+          "vel": 0.394
+        },
+        {
+          "beat": 188.75,
+          "dur": 0.9,
+          "step": 27,
+          "vel": 0.36
+        },
+        {
+          "beat": 190.0,
+          "dur": 1.3,
+          "step": -43,
+          "vel": 0.48
+        },
+        {
+          "beat": 191.5,
+          "dur": 0.9,
+          "step": -12,
+          "vel": 0.408
+        },
+        {
+          "beat": 192.5,
+          "dur": 1.2,
+          "step": 27,
+          "vel": 0.442
+        },
+        {
+          "beat": 194.0,
+          "dur": 1.4,
+          "step": 10,
+          "vel": 0.374
+        },
+        {
+          "beat": 195.5,
+          "dur": 1.0,
+          "step": -12,
+          "vel": 0.394
+        },
+        {
+          "beat": 196.75,
+          "dur": 0.9,
+          "step": 27,
+          "vel": 0.36
+        },
+        {
+          "beat": 198.0,
+          "dur": 1.3,
+          "step": -43,
+          "vel": 0.48
+        },
+        {
+          "beat": 199.5,
+          "dur": 0.9,
+          "step": -12,
+          "vel": 0.408
+        },
+        {
+          "beat": 200.5,
+          "dur": 1.2,
+          "step": 49,
+          "vel": 0.442
+        },
+        {
+          "beat": 202.0,
+          "dur": 1.4,
+          "step": 32,
+          "vel": 0.374
+        },
+        {
+          "beat": 203.5,
+          "dur": 1.0,
+          "step": 10,
+          "vel": 0.394
+        },
+        {
+          "beat": 204.75,
+          "dur": 0.9,
+          "step": 49,
+          "vel": 0.36
+        },
+        {
+          "beat": 206.0,
+          "dur": 1.3,
+          "step": -21,
+          "vel": 0.48
+        },
+        {
+          "beat": 207.5,
+          "dur": 0.9,
+          "step": 10,
+          "vel": 0.408
+        },
+        {
+          "beat": 208.5,
+          "dur": 1.2,
+          "step": 49,
+          "vel": 0.442
+        },
+        {
+          "beat": 210.0,
+          "dur": 1.4,
+          "step": 32,
+          "vel": 0.374
+        },
+        {
+          "beat": 211.5,
+          "dur": 1.0,
+          "step": 10,
+          "vel": 0.394
+        },
+        {
+          "beat": 212.75,
+          "dur": 0.9,
+          "step": 49,
+          "vel": 0.36
+        },
+        {
+          "beat": 214.0,
+          "dur": 1.3,
+          "step": -21,
+          "vel": 0.48
+        },
+        {
+          "beat": 215.5,
+          "dur": 0.9,
+          "step": 10,
+          "vel": 0.408
+        },
+        {
+          "beat": 216.5,
+          "dur": 1.2,
+          "step": 49,
+          "vel": 0.442
+        },
+        {
+          "beat": 218.0,
+          "dur": 1.4,
+          "step": 0,
+          "vel": 0.374
+        },
+        {
+          "beat": 219.5,
+          "dur": 1.0,
+          "step": -22,
+          "vel": 0.394
+        },
+        {
+          "beat": 220.75,
+          "dur": 0.9,
+          "step": 17,
+          "vel": 0.36
+        },
+        {
+          "beat": 222.0,
+          "dur": 1.3,
+          "step": -53,
+          "vel": 0.48
+        },
+        {
+          "beat": 223.5,
+          "dur": 0.9,
+          "step": -22,
+          "vel": 0.408
+        },
+        {
+          "beat": 224.5,
+          "dur": 1.2,
+          "step": 17,
+          "vel": 0.442
+        },
+        {
+          "beat": 226.0,
+          "dur": 1.4,
+          "step": 0,
+          "vel": 0.374
+        },
+        {
+          "beat": 227.5,
+          "dur": 1.0,
+          "step": -22,
+          "vel": 0.394
+        },
+        {
+          "beat": 228.75,
+          "dur": 0.9,
+          "step": 17,
+          "vel": 0.36
+        },
+        {
+          "beat": 230.0,
+          "dur": 1.3,
+          "step": -53,
+          "vel": 0.48
+        },
+        {
+          "beat": 231.5,
+          "dur": 0.9,
+          "step": -22,
+          "vel": 0.408
+        },
+        {
+          "beat": 232.5,
+          "dur": 1.2,
+          "step": 17,
+          "vel": 0.442
+        },
+        {
+          "beat": 236.0,
+          "dur": 0.9,
+          "step": -52,
+          "vel": 0.58
+        },
+        {
+          "beat": 237.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.476
+        },
+        {
+          "beat": 238.0,
+          "dur": 0.9,
+          "step": 18,
+          "vel": 0.545
+        },
+        {
+          "beat": 239.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.464
+        },
+        {
+          "beat": 240.0,
+          "dur": 0.9,
+          "step": 1,
+          "vel": 0.499
+        },
+        {
+          "beat": 241.0,
+          "dur": 0.8,
+          "step": 18,
+          "vel": 0.51
+        },
+        {
+          "beat": 242.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.487
+        },
+        {
+          "beat": 243.0,
+          "dur": 0.8,
+          "step": -52,
+          "vel": 0.441
+        },
+        {
+          "beat": 244.0,
+          "dur": 0.9,
+          "step": -52,
+          "vel": 0.58
+        },
+        {
+          "beat": 245.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.476
+        },
+        {
+          "beat": 246.0,
+          "dur": 0.9,
+          "step": 18,
+          "vel": 0.545
+        },
+        {
+          "beat": 247.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.464
+        },
+        {
+          "beat": 248.0,
+          "dur": 0.9,
+          "step": 1,
+          "vel": 0.499
+        },
+        {
+          "beat": 249.0,
+          "dur": 0.8,
+          "step": 18,
+          "vel": 0.51
+        },
+        {
+          "beat": 250.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.487
+        },
+        {
+          "beat": 251.0,
+          "dur": 0.8,
+          "step": -52,
+          "vel": 0.441
+        },
+        {
+          "beat": 252.0,
+          "dur": 0.9,
+          "step": -52,
+          "vel": 0.58
+        },
+        {
+          "beat": 253.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.476
+        },
+        {
+          "beat": 254.0,
+          "dur": 0.9,
+          "step": 18,
+          "vel": 0.545
+        },
+        {
+          "beat": 255.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.464
+        },
+        {
+          "beat": 256.0,
+          "dur": 0.9,
+          "step": 1,
+          "vel": 0.499
+        },
+        {
+          "beat": 257.0,
+          "dur": 0.8,
+          "step": 18,
+          "vel": 0.51
+        },
+        {
+          "beat": 258.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.487
+        },
+        {
+          "beat": 259.0,
+          "dur": 0.8,
+          "step": -52,
+          "vel": 0.441
+        },
+        {
+          "beat": 260.0,
+          "dur": 0.9,
+          "step": -31,
+          "vel": 0.58
+        },
+        {
+          "beat": 261.0,
+          "dur": 0.8,
+          "step": 0,
+          "vel": 0.476
+        },
+        {
+          "beat": 262.0,
+          "dur": 0.9,
+          "step": 39,
+          "vel": 0.545
+        },
+        {
+          "beat": 263.0,
+          "dur": 0.8,
+          "step": 0,
+          "vel": 0.464
+        },
+        {
+          "beat": 264.0,
+          "dur": 0.9,
+          "step": 22,
+          "vel": 0.499
+        },
+        {
+          "beat": 265.0,
+          "dur": 0.8,
+          "step": 39,
+          "vel": 0.51
+        },
+        {
+          "beat": 266.0,
+          "dur": 0.8,
+          "step": 0,
+          "vel": 0.487
+        },
+        {
+          "beat": 267.0,
+          "dur": 0.8,
+          "step": -31,
+          "vel": 0.441
+        },
+        {
+          "beat": 268.0,
+          "dur": 0.9,
+          "step": -31,
+          "vel": 0.58
+        },
+        {
+          "beat": 269.0,
+          "dur": 0.8,
+          "step": 0,
+          "vel": 0.476
+        },
+        {
+          "beat": 270.0,
+          "dur": 0.9,
+          "step": 39,
+          "vel": 0.545
+        },
+        {
+          "beat": 271.0,
+          "dur": 0.8,
+          "step": 0,
+          "vel": 0.464
+        },
+        {
+          "beat": 272.0,
+          "dur": 0.9,
+          "step": 22,
+          "vel": 0.499
+        },
+        {
+          "beat": 273.0,
+          "dur": 0.8,
+          "step": 39,
+          "vel": 0.51
+        },
+        {
+          "beat": 274.0,
+          "dur": 0.8,
+          "step": 0,
+          "vel": 0.487
+        },
+        {
+          "beat": 275.0,
+          "dur": 0.8,
+          "step": -31,
+          "vel": 0.441
+        },
+        {
+          "beat": 276.0,
+          "dur": 0.9,
+          "step": -31,
+          "vel": 0.58
+        },
+        {
+          "beat": 277.0,
+          "dur": 0.8,
+          "step": 0,
+          "vel": 0.476
+        },
+        {
+          "beat": 278.0,
+          "dur": 0.9,
+          "step": 39,
+          "vel": 0.545
+        },
+        {
+          "beat": 279.0,
+          "dur": 0.8,
+          "step": 0,
+          "vel": 0.464
+        },
+        {
+          "beat": 280.0,
+          "dur": 0.9,
+          "step": 22,
+          "vel": 0.499
+        },
+        {
+          "beat": 281.0,
+          "dur": 0.8,
+          "step": 39,
+          "vel": 0.51
+        },
+        {
+          "beat": 282.0,
+          "dur": 0.8,
+          "step": 0,
+          "vel": 0.487
+        },
+        {
+          "beat": 283.0,
+          "dur": 0.8,
+          "step": -31,
+          "vel": 0.441
+        },
+        {
+          "beat": 284.0,
+          "dur": 0.9,
+          "step": -22,
+          "vel": 0.58
+        },
+        {
+          "beat": 285.0,
+          "dur": 0.8,
+          "step": 9,
+          "vel": 0.476
+        },
+        {
+          "beat": 286.0,
+          "dur": 0.9,
+          "step": 53,
+          "vel": 0.545
+        },
+        {
+          "beat": 287.0,
+          "dur": 0.8,
+          "step": 9,
+          "vel": 0.464
+        },
+        {
+          "beat": 288.0,
+          "dur": 0.9,
+          "step": 31,
+          "vel": 0.499
+        },
+        {
+          "beat": 289.0,
+          "dur": 0.8,
+          "step": 53,
+          "vel": 0.51
+        },
+        {
+          "beat": 290.0,
+          "dur": 0.8,
+          "step": 9,
+          "vel": 0.487
+        },
+        {
+          "beat": 291.0,
+          "dur": 0.8,
+          "step": -22,
+          "vel": 0.441
+        },
+        {
+          "beat": 292.0,
+          "dur": 0.9,
+          "step": -22,
+          "vel": 0.58
+        },
+        {
+          "beat": 293.0,
+          "dur": 0.8,
+          "step": 9,
+          "vel": 0.476
+        },
+        {
+          "beat": 294.0,
+          "dur": 0.9,
+          "step": 53,
+          "vel": 0.545
+        },
+        {
+          "beat": 295.0,
+          "dur": 0.8,
+          "step": 9,
+          "vel": 0.464
+        },
+        {
+          "beat": 296.0,
+          "dur": 0.9,
+          "step": 31,
+          "vel": 0.499
+        },
+        {
+          "beat": 297.0,
+          "dur": 0.8,
+          "step": 53,
+          "vel": 0.51
+        },
+        {
+          "beat": 298.0,
+          "dur": 0.8,
+          "step": 9,
+          "vel": 0.487
+        },
+        {
+          "beat": 299.0,
+          "dur": 0.8,
+          "step": -22,
+          "vel": 0.441
+        },
+        {
+          "beat": 300.0,
+          "dur": 0.9,
+          "step": -22,
+          "vel": 0.58
+        },
+        {
+          "beat": 301.0,
+          "dur": 0.8,
+          "step": 9,
+          "vel": 0.476
+        },
+        {
+          "beat": 302.0,
+          "dur": 0.9,
+          "step": 53,
+          "vel": 0.545
+        },
+        {
+          "beat": 303.0,
+          "dur": 0.8,
+          "step": 9,
+          "vel": 0.464
+        },
+        {
+          "beat": 304.0,
+          "dur": 0.9,
+          "step": 0,
+          "vel": 0.499
+        },
+        {
+          "beat": 305.0,
+          "dur": 0.8,
+          "step": 17,
+          "vel": 0.51
+        },
+        {
+          "beat": 306.0,
+          "dur": 0.8,
+          "step": -22,
+          "vel": 0.487
+        },
+        {
+          "beat": 307.0,
+          "dur": 0.8,
+          "step": -53,
+          "vel": 0.441
+        },
+        {
+          "beat": 308.0,
+          "dur": 0.9,
+          "step": -53,
+          "vel": 0.58
+        },
+        {
+          "beat": 309.0,
+          "dur": 0.8,
+          "step": -22,
+          "vel": 0.476
+        },
+        {
+          "beat": 310.0,
+          "dur": 0.9,
+          "step": 17,
+          "vel": 0.545
+        },
+        {
+          "beat": 311.0,
+          "dur": 0.8,
+          "step": -22,
+          "vel": 0.464
+        },
+        {
+          "beat": 312.0,
+          "dur": 0.9,
+          "step": 0,
+          "vel": 0.499
+        },
+        {
+          "beat": 313.0,
+          "dur": 0.8,
+          "step": 17,
+          "vel": 0.51
+        },
+        {
+          "beat": 314.0,
+          "dur": 0.8,
+          "step": -22,
+          "vel": 0.487
+        },
+        {
+          "beat": 315.0,
+          "dur": 0.8,
+          "step": -53,
+          "vel": 0.441
+        },
+        {
+          "beat": 392.0,
+          "dur": 0.9,
+          "step": -53,
+          "vel": 0.52
+        },
+        {
+          "beat": 393.0,
+          "dur": 0.8,
+          "step": -22,
+          "vel": 0.426
+        },
+        {
+          "beat": 394.0,
+          "dur": 0.9,
+          "step": 17,
+          "vel": 0.489
+        },
+        {
+          "beat": 395.0,
+          "dur": 0.8,
+          "step": -22,
+          "vel": 0.416
+        },
+        {
+          "beat": 396.0,
+          "dur": 0.9,
+          "step": 0,
+          "vel": 0.447
+        },
+        {
+          "beat": 397.0,
+          "dur": 0.8,
+          "step": 17,
+          "vel": 0.458
+        },
+        {
+          "beat": 398.0,
+          "dur": 0.8,
+          "step": -22,
+          "vel": 0.437
+        },
+        {
+          "beat": 399.0,
+          "dur": 0.8,
+          "step": -53,
+          "vel": 0.395
+        },
+        {
+          "beat": 400.0,
+          "dur": 0.9,
+          "step": -53,
+          "vel": 0.52
+        },
+        {
+          "beat": 401.0,
+          "dur": 0.8,
+          "step": -22,
+          "vel": 0.426
+        },
+        {
+          "beat": 402.0,
+          "dur": 0.9,
+          "step": 17,
+          "vel": 0.489
+        },
+        {
+          "beat": 403.0,
+          "dur": 0.8,
+          "step": -22,
+          "vel": 0.416
+        },
+        {
+          "beat": 404.0,
+          "dur": 0.9,
+          "step": 32,
+          "vel": 0.447
+        },
+        {
+          "beat": 405.0,
+          "dur": 0.8,
+          "step": 49,
+          "vel": 0.458
+        },
+        {
+          "beat": 406.0,
+          "dur": 0.8,
+          "step": 10,
+          "vel": 0.437
+        },
+        {
+          "beat": 407.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.395
+        },
+        {
+          "beat": 408.0,
+          "dur": 0.9,
+          "step": -21,
+          "vel": 0.52
+        },
+        {
+          "beat": 409.0,
+          "dur": 0.8,
+          "step": 10,
+          "vel": 0.426
+        },
+        {
+          "beat": 410.0,
+          "dur": 0.9,
+          "step": 49,
+          "vel": 0.489
+        },
+        {
+          "beat": 411.0,
+          "dur": 0.8,
+          "step": 10,
+          "vel": 0.416
+        },
+        {
+          "beat": 412.0,
+          "dur": 0.9,
+          "step": 32,
+          "vel": 0.447
+        },
+        {
+          "beat": 413.0,
+          "dur": 0.8,
+          "step": 49,
+          "vel": 0.458
+        },
+        {
+          "beat": 414.0,
+          "dur": 0.8,
+          "step": 10,
+          "vel": 0.437
+        },
+        {
+          "beat": 415.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.395
+        },
+        {
+          "beat": 416.0,
+          "dur": 0.9,
+          "step": -21,
+          "vel": 0.52
+        },
+        {
+          "beat": 417.0,
+          "dur": 0.8,
+          "step": 10,
+          "vel": 0.426
+        },
+        {
+          "beat": 418.0,
+          "dur": 0.9,
+          "step": 49,
+          "vel": 0.489
+        },
+        {
+          "beat": 419.0,
+          "dur": 0.8,
+          "step": 10,
+          "vel": 0.416
+        },
+        {
+          "beat": 420.0,
+          "dur": 0.9,
+          "step": 32,
+          "vel": 0.447
+        },
+        {
+          "beat": 421.0,
+          "dur": 0.8,
+          "step": 49,
+          "vel": 0.458
+        },
+        {
+          "beat": 422.0,
+          "dur": 0.8,
+          "step": 10,
+          "vel": 0.437
+        },
+        {
+          "beat": 423.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.395
+        },
+        {
+          "beat": 424.0,
+          "dur": 0.9,
+          "step": -52,
+          "vel": 0.52
+        },
+        {
+          "beat": 425.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.426
+        },
+        {
+          "beat": 426.0,
+          "dur": 0.9,
+          "step": 18,
+          "vel": 0.489
+        },
+        {
+          "beat": 427.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.416
+        },
+        {
+          "beat": 428.0,
+          "dur": 0.9,
+          "step": 1,
+          "vel": 0.447
+        },
+        {
+          "beat": 429.0,
+          "dur": 0.8,
+          "step": 18,
+          "vel": 0.458
+        },
+        {
+          "beat": 430.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.437
+        },
+        {
+          "beat": 431.0,
+          "dur": 0.8,
+          "step": -52,
+          "vel": 0.395
+        },
+        {
+          "beat": 432.0,
+          "dur": 0.9,
+          "step": -52,
+          "vel": 0.52
+        },
+        {
+          "beat": 433.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.426
+        },
+        {
+          "beat": 434.0,
+          "dur": 0.9,
+          "step": 18,
+          "vel": 0.489
+        },
+        {
+          "beat": 435.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.416
+        },
+        {
+          "beat": 436.0,
+          "dur": 0.9,
+          "step": 1,
+          "vel": 0.447
+        },
+        {
+          "beat": 437.0,
+          "dur": 0.8,
+          "step": 18,
+          "vel": 0.458
+        },
+        {
+          "beat": 438.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.437
+        },
+        {
+          "beat": 439.0,
+          "dur": 0.8,
+          "step": -52,
+          "vel": 0.395
+        },
+        {
+          "beat": 440.0,
+          "dur": 0.9,
+          "step": -52,
+          "vel": 0.52
+        },
+        {
+          "beat": 441.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.426
+        },
+        {
+          "beat": 442.0,
+          "dur": 0.9,
+          "step": 18,
+          "vel": 0.489
+        },
+        {
+          "beat": 443.0,
+          "dur": 0.8,
+          "step": -21,
+          "vel": 0.416
+        }
+      ],
+      "warm_lowpass_hz": 5600.0
+    },
+    {
+      "id": "sitar",
+      "name": "Sitar (22-Shruti Raga)",
+      "instrument": "sitar",
+      "gain": 0.88,
+      "notes": [
+        {
+          "beat": 16.0,
+          "dur": 1.8,
+          "step": 0,
+          "vel": 0.62
+        },
+        {
+          "beat": 18.0,
+          "dur": 1.6,
+          "step": 17,
+          "vel": 0.66
+        },
+        {
+          "beat": 20.0,
+          "dur": 2.5,
+          "step": 22,
+          "vel": 0.64
+        },
+        {
+          "beat": 22.5,
+          "dur": 3.5,
+          "step": 31,
+          "vel": 0.68
+        },
+        {
+          "beat": 36.0,
+          "dur": 1.2,
+          "step": 36,
+          "vel": 0.68
+        },
+        {
+          "beat": 37.4,
+          "dur": 1.2,
+          "step": 31,
+          "vel": 0.64
+        },
+        {
+          "beat": 38.8,
+          "dur": 1.16,
+          "step": 17,
+          "vel": 0.6
+        },
+        {
+          "beat": 98.0,
+          "dur": 2.0,
+          "step": 22,
+          "vel": 0.68
+        },
+        {
+          "beat": 100.2,
+          "dur": 2.0,
+          "step": 31,
+          "vel": 0.7
+        },
+        {
+          "beat": 102.5,
+          "dur": 2.5,
+          "step": 36,
+          "vel": 0.72
+        },
+        {
+          "beat": 105.5,
+          "dur": 3.0,
+          "step": 53,
+          "vel": 0.74
+        },
+        {
+          "beat": 109.0,
+          "dur": 4.0,
+          "step": 31,
+          "vel": 0.66
+        },
+        {
+          "beat": 137.0,
+          "dur": 2.5,
+          "step": 9,
+          "vel": 0.62
+        },
+        {
+          "beat": 140.0,
+          "dur": 3.5,
+          "step": 14,
+          "vel": 0.6
+        },
+        {
+          "beat": 144.0,
+          "dur": 6.0,
+          "step": 0,
+          "vel": 0.52
+        },
+        {
+          "beat": 392.0,
+          "dur": 2.0,
+          "step": 17,
+          "vel": 0.64
+        },
+        {
+          "beat": 394.2,
+          "dur": 1.8,
+          "step": 22,
+          "vel": 0.66
+        },
+        {
+          "beat": 396.2,
+          "dur": 2.2,
+          "step": 26,
+          "vel": 0.7
+        },
+        {
+          "beat": 398.5,
+          "dur": 3.0,
+          "step": 39,
+          "vel": 0.72
+        },
+        {
+          "beat": 402.0,
+          "dur": 2.0,
+          "step": 31,
+          "vel": 0.68
+        },
+        {
+          "beat": 425.0,
+          "dur": 2.2,
+          "step": 18,
+          "vel": 0.7
+        },
+        {
+          "beat": 427.5,
+          "dur": 2.2,
+          "step": 27,
+          "vel": 0.72
+        },
+        {
+          "beat": 430.0,
+          "dur": 3.0,
+          "step": 32,
+          "vel": 0.74
+        },
+        {
+          "beat": 434.0,
+          "dur": 4.0,
+          "step": 54,
+          "vel": 0.66
+        }
+      ],
+      "warm_lowpass_hz": 3800.0
+    },
+    {
+      "id": "bansuri",
+      "name": "Bansuri (Bamboo Flute)",
+      "instrument": "shakuhachi",
+      "gain": 0.88,
+      "notes": [
+        {
+          "beat": 4.0,
+          "dur": 5.5,
+          "step": 17,
+          "vel": 0.56,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 10.0,
+          "dur": 3.2,
+          "step": 5,
+          "vel": 0.5,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 13.5,
+          "dur": 6.0,
+          "step": 0,
+          "vel": 0.46,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 24.5,
+          "dur": 3.5,
+          "step": 31,
+          "vel": 0.62,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 28.5,
+          "dur": 4.0,
+          "step": 36,
+          "vel": 0.66,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 33.0,
+          "dur": 5.0,
+          "step": 17,
+          "vel": 0.58,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 84.0,
+          "dur": 4.0,
+          "step": 22,
+          "vel": 0.62,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 88.5,
+          "dur": 5.0,
+          "step": 44,
+          "vel": 0.66,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 120.0,
+          "dur": 6.0,
+          "step": 30,
+          "vel": 0.62,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 146.0,
+          "dur": 7.0,
+          "step": 31,
+          "vel": 0.56,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 368.0,
+          "dur": 5.0,
+          "step": 31,
+          "vel": 0.54,
+          "breath_swell": true,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 373.5,
+          "dur": 4.5,
+          "step": 5,
+          "vel": 0.48,
+          "breath_swell": true,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 378.5,
+          "dur": 5.0,
+          "step": 0,
+          "vel": 0.44,
+          "breath_swell": true,
+          "vibrato": 0.3
+        }
+      ],
+      "warm_lowpass_hz": 4600.0
+    },
+    {
+      "id": "flute",
+      "name": "Concert Flute",
+      "instrument": "flute",
+      "gain": 0.86,
+      "notes": [
+        {
+          "beat": 160.0,
+          "dur": 3.0,
+          "step": 70,
+          "vel": 0.64,
+          "breath_swell": true,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 163.5,
+          "dur": 2.0,
+          "step": 79,
+          "vel": 0.68,
+          "breath_swell": true,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 166.0,
+          "dur": 4.0,
+          "step": 84,
+          "vel": 0.7,
+          "breath_swell": true,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 170.5,
+          "dur": 3.5,
+          "step": 48,
+          "vel": 0.62,
+          "breath_swell": true,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 174.5,
+          "dur": 4.5,
+          "step": 62,
+          "vel": 0.58,
+          "breath_swell": true,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 202.0,
+          "dur": 3.5,
+          "step": 94,
+          "vel": 0.72,
+          "breath_swell": true,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 206.0,
+          "dur": 3.0,
+          "step": 85,
+          "vel": 0.68,
+          "breath_swell": true,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 209.5,
+          "dur": 5.5,
+          "step": 80,
+          "vel": 0.64,
+          "breath_swell": true,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 406.0,
+          "dur": 3.0,
+          "step": 49,
+          "vel": 0.68,
+          "breath_swell": true,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 409.5,
+          "dur": 3.0,
+          "step": 63,
+          "vel": 0.72,
+          "breath_swell": true,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 413.0,
+          "dur": 4.5,
+          "step": 85,
+          "vel": 0.74,
+          "breath_swell": true,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 432.0,
+          "dur": 4.0,
+          "step": 71,
+          "vel": 0.64,
+          "breath_swell": true,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 437.0,
+          "dur": 5.5,
+          "step": 54,
+          "vel": 0.56,
+          "breath_swell": true,
+          "vibrato": 0.3
+        }
+      ],
+      "warm_lowpass_hz": 6800.0
+    },
+    {
+      "id": "english_horn",
+      "name": "English Horn",
+      "instrument": "english_horn",
+      "gain": 0.88,
+      "notes": [
+        {
+          "beat": 240.0,
+          "dur": 3.0,
+          "step": 18,
+          "vel": 0.68,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 243.5,
+          "dur": 2.5,
+          "step": 44,
+          "vel": 0.72,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 246.5,
+          "dur": 3.5,
+          "step": 40,
+          "vel": 0.7,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 250.5,
+          "dur": 4.5,
+          "step": 32,
+          "vel": 0.66,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 264.0,
+          "dur": 3.5,
+          "step": 39,
+          "vel": 0.74,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 268.0,
+          "dur": 3.0,
+          "step": 31,
+          "vel": 0.68,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 271.5,
+          "dur": 4.5,
+          "step": 22,
+          "vel": 0.64,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 290.0,
+          "dur": 5.0,
+          "step": 9,
+          "vel": 0.62,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 296.0,
+          "dur": 6.0,
+          "step": 0,
+          "vel": 0.56,
+          "breath_swell": true,
+          "vibrato": 0.35
+        },
+        {
+          "beat": 348.5,
+          "dur": 5.0,
+          "step": -1,
+          "vel": 0.58,
+          "breath_swell": true,
+          "vibrato": 0.32
+        },
+        {
+          "beat": 354.5,
+          "dur": 4.5,
+          "step": 13,
+          "vel": 0.6,
+          "breath_swell": true,
+          "vibrato": 0.32
+        },
+        {
+          "beat": 360.0,
+          "dur": 6.0,
+          "step": -18,
+          "vel": 0.54,
+          "breath_swell": true,
+          "vibrato": 0.32
+        }
+      ]
+    },
+    {
+      "id": "french_horn",
+      "name": "French Horn",
+      "instrument": "french_horn",
+      "gain": 0.78,
+      "notes": [
+        {
+          "beat": 260.0,
+          "dur": 11.0,
+          "step": -31,
+          "vel": 0.52,
+          "breath_swell": true,
+          "swell": "arch"
+        },
+        {
+          "beat": 260.0,
+          "dur": 11.0,
+          "step": 0,
+          "vel": 0.52,
+          "breath_swell": true,
+          "swell": "arch"
+        },
+        {
+          "beat": 260.0,
+          "dur": 11.0,
+          "step": 39,
+          "vel": 0.52,
+          "breath_swell": true,
+          "swell": "arch"
+        },
+        {
+          "beat": 284.0,
+          "dur": 12.0,
+          "step": -22,
+          "vel": 0.46,
+          "breath_swell": true,
+          "swell": "dim"
+        },
+        {
+          "beat": 284.0,
+          "dur": 12.0,
+          "step": 9,
+          "vel": 0.46,
+          "breath_swell": true,
+          "swell": "dim"
+        },
+        {
+          "beat": 284.0,
+          "dur": 12.0,
+          "step": 53,
+          "vel": 0.46,
+          "breath_swell": true,
+          "swell": "dim"
+        }
+      ]
+    },
+    {
+      "id": "celesta",
+      "name": "Celesta (Rain & Dew)",
+      "instrument": "celesta",
+      "gain": 0.76,
+      "notes": [
+        {
+          "beat": 76.0,
+          "dur": 1.4,
+          "step": 84,
+          "vel": 0.408
+        },
+        {
+          "beat": 76.75,
+          "dur": 1.4,
+          "step": 75,
+          "vel": 0.48
+        },
+        {
+          "beat": 77.5,
+          "dur": 1.4,
+          "step": 53,
+          "vel": 0.456
+        },
+        {
+          "beat": 78.25,
+          "dur": 1.4,
+          "step": 97,
+          "vel": 0.432
+        },
+        {
+          "beat": 79.0,
+          "dur": 1.4,
+          "step": 53,
+          "vel": 0.408
+        },
+        {
+          "beat": 79.75,
+          "dur": 1.4,
+          "step": 84,
+          "vel": 0.48
+        },
+        {
+          "beat": 80.5,
+          "dur": 1.4,
+          "step": 75,
+          "vel": 0.456
+        },
+        {
+          "beat": 81.25,
+          "dur": 1.4,
+          "step": 53,
+          "vel": 0.432
+        },
+        {
+          "beat": 82.0,
+          "dur": 1.4,
+          "step": 97,
+          "vel": 0.408
+        },
+        {
+          "beat": 82.75,
+          "dur": 1.4,
+          "step": 53,
+          "vel": 0.48
+        },
+        {
+          "beat": 83.5,
+          "dur": 1.4,
+          "step": 84,
+          "vel": 0.456
+        },
+        {
+          "beat": 84.25,
+          "dur": 1.4,
+          "step": 75,
+          "vel": 0.432
+        },
+        {
+          "beat": 85.0,
+          "dur": 1.4,
+          "step": 53,
+          "vel": 0.408
+        },
+        {
+          "beat": 85.75,
+          "dur": 1.4,
+          "step": 97,
+          "vel": 0.48
+        },
+        {
+          "beat": 86.5,
+          "dur": 1.4,
+          "step": 53,
+          "vel": 0.456
+        },
+        {
+          "beat": 87.25,
+          "dur": 1.4,
+          "step": 84,
+          "vel": 0.432
+        },
+        {
+          "beat": 88.0,
+          "dur": 1.4,
+          "step": 75,
+          "vel": 0.408
+        },
+        {
+          "beat": 88.75,
+          "dur": 1.4,
+          "step": 53,
+          "vel": 0.48
+        },
+        {
+          "beat": 89.5,
+          "dur": 1.4,
+          "step": 97,
+          "vel": 0.456
+        },
+        {
+          "beat": 90.25,
+          "dur": 1.4,
+          "step": 53,
+          "vel": 0.432
+        },
+        {
+          "beat": 91.0,
+          "dur": 1.4,
+          "step": 84,
+          "vel": 0.408
+        },
+        {
+          "beat": 91.75,
+          "dur": 1.4,
+          "step": 75,
+          "vel": 0.48
+        },
+        {
+          "beat": 92.5,
+          "dur": 1.4,
+          "step": 53,
+          "vel": 0.456
+        },
+        {
+          "beat": 93.25,
+          "dur": 1.4,
+          "step": 97,
+          "vel": 0.432
+        },
+        {
+          "beat": 94.0,
+          "dur": 1.4,
+          "step": 53,
+          "vel": 0.408
+        },
+        {
+          "beat": 94.75,
+          "dur": 1.4,
+          "step": 84,
+          "vel": 0.48
+        },
+        {
+          "beat": 95.5,
+          "dur": 1.4,
+          "step": 75,
+          "vel": 0.456
+        },
+        {
+          "beat": 96.25,
+          "dur": 1.4,
+          "step": 53,
+          "vel": 0.432
+        },
+        {
+          "beat": 97.0,
+          "dur": 1.4,
+          "step": 89,
+          "vel": 0.408
+        },
+        {
+          "beat": 97.75,
+          "dur": 1.4,
+          "step": 67,
+          "vel": 0.48
+        },
+        {
+          "beat": 98.5,
+          "dur": 1.4,
+          "step": 84,
+          "vel": 0.456
+        },
+        {
+          "beat": 99.25,
+          "dur": 1.4,
+          "step": 75,
+          "vel": 0.432
+        },
+        {
+          "beat": 100.0,
+          "dur": 1.4,
+          "step": 53,
+          "vel": 0.408
+        },
+        {
+          "beat": 100.75,
+          "dur": 1.4,
+          "step": 89,
+          "vel": 0.48
+        },
+        {
+          "beat": 101.5,
+          "dur": 1.4,
+          "step": 67,
+          "vel": 0.456
+        },
+        {
+          "beat": 102.25,
+          "dur": 1.4,
+          "step": 84,
+          "vel": 0.432
+        },
+        {
+          "beat": 103.0,
+          "dur": 1.4,
+          "step": 75,
+          "vel": 0.408
+        },
+        {
+          "beat": 103.75,
+          "dur": 1.4,
+          "step": 53,
+          "vel": 0.48
+        },
+        {
+          "beat": 104.5,
+          "dur": 1.4,
+          "step": 89,
+          "vel": 0.456
+        },
+        {
+          "beat": 105.25,
+          "dur": 1.4,
+          "step": 67,
+          "vel": 0.432
+        },
+        {
+          "beat": 106.0,
+          "dur": 1.4,
+          "step": 84,
+          "vel": 0.408
+        },
+        {
+          "beat": 106.75,
+          "dur": 1.4,
+          "step": 75,
+          "vel": 0.48
+        },
+        {
+          "beat": 107.5,
+          "dur": 1.4,
+          "step": 53,
+          "vel": 0.456
+        },
+        {
+          "beat": 108.25,
+          "dur": 1.4,
+          "step": 89,
+          "vel": 0.432
+        },
+        {
+          "beat": 109.0,
+          "dur": 1.4,
+          "step": 67,
+          "vel": 0.408
+        },
+        {
+          "beat": 109.75,
+          "dur": 1.4,
+          "step": 84,
+          "vel": 0.48
+        },
+        {
+          "beat": 110.5,
+          "dur": 1.4,
+          "step": 75,
+          "vel": 0.456
+        },
+        {
+          "beat": 111.25,
+          "dur": 1.4,
+          "step": 53,
+          "vel": 0.432
+        },
+        {
+          "beat": 112.0,
+          "dur": 1.4,
+          "step": 89,
+          "vel": 0.408
+        },
+        {
+          "beat": 112.75,
+          "dur": 1.4,
+          "step": 67,
+          "vel": 0.48
+        },
+        {
+          "beat": 113.5,
+          "dur": 1.4,
+          "step": 84,
+          "vel": 0.456
+        },
+        {
+          "beat": 114.25,
+          "dur": 1.4,
+          "step": 75,
+          "vel": 0.432
+        },
+        {
+          "beat": 115.0,
+          "dur": 0.96,
+          "step": 53,
+          "vel": 0.408
+        },
+        {
+          "beat": 116.0,
+          "dur": 1.4,
+          "step": 83,
+          "vel": 0.34
+        },
+        {
+          "beat": 117.0,
+          "dur": 1.4,
+          "step": 66,
+          "vel": 0.4
+        },
+        {
+          "beat": 118.0,
+          "dur": 1.4,
+          "step": 52,
+          "vel": 0.38
+        },
+        {
+          "beat": 119.0,
+          "dur": 1.4,
+          "step": 83,
+          "vel": 0.36
+        },
+        {
+          "beat": 120.0,
+          "dur": 1.4,
+          "step": 83,
+          "vel": 0.34
+        },
+        {
+          "beat": 121.0,
+          "dur": 1.4,
+          "step": 66,
+          "vel": 0.4
+        },
+        {
+          "beat": 122.0,
+          "dur": 1.4,
+          "step": 52,
+          "vel": 0.38
+        },
+        {
+          "beat": 123.0,
+          "dur": 1.4,
+          "step": 83,
+          "vel": 0.36
+        },
+        {
+          "beat": 124.0,
+          "dur": 1.4,
+          "step": 83,
+          "vel": 0.34
+        },
+        {
+          "beat": 125.0,
+          "dur": 1.4,
+          "step": 66,
+          "vel": 0.4
+        },
+        {
+          "beat": 126.0,
+          "dur": 1.4,
+          "step": 52,
+          "vel": 0.38
+        },
+        {
+          "beat": 127.0,
+          "dur": 1.4,
+          "step": 83,
+          "vel": 0.36
+        },
+        {
+          "beat": 128.0,
+          "dur": 1.4,
+          "step": 83,
+          "vel": 0.34
+        },
+        {
+          "beat": 129.0,
+          "dur": 1.4,
+          "step": 66,
+          "vel": 0.4
+        },
+        {
+          "beat": 130.0,
+          "dur": 1.4,
+          "step": 52,
+          "vel": 0.38
+        },
+        {
+          "beat": 131.0,
+          "dur": 1.4,
+          "step": 83,
+          "vel": 0.36
+        },
+        {
+          "beat": 132.0,
+          "dur": 1.4,
+          "step": 83,
+          "vel": 0.34
+        },
+        {
+          "beat": 133.0,
+          "dur": 1.4,
+          "step": 66,
+          "vel": 0.4
+        },
+        {
+          "beat": 134.0,
+          "dur": 1.4,
+          "step": 52,
+          "vel": 0.38
+        },
+        {
+          "beat": 135.0,
+          "dur": 0.96,
+          "step": 83,
+          "vel": 0.36
+        },
+        {
+          "beat": 136.0,
+          "dur": 1.4,
+          "step": 84,
+          "vel": 0.323
+        },
+        {
+          "beat": 137.0,
+          "dur": 1.4,
+          "step": 67,
+          "vel": 0.38
+        },
+        {
+          "beat": 138.0,
+          "dur": 1.4,
+          "step": 53,
+          "vel": 0.361
+        },
+        {
+          "beat": 139.0,
+          "dur": 1.4,
+          "step": 62,
+          "vel": 0.342
+        },
+        {
+          "beat": 140.0,
+          "dur": 1.4,
+          "step": 84,
+          "vel": 0.323
+        },
+        {
+          "beat": 141.0,
+          "dur": 1.4,
+          "step": 67,
+          "vel": 0.38
+        },
+        {
+          "beat": 142.0,
+          "dur": 1.4,
+          "step": 53,
+          "vel": 0.361
+        },
+        {
+          "beat": 143.0,
+          "dur": 1.4,
+          "step": 62,
+          "vel": 0.342
+        },
+        {
+          "beat": 144.0,
+          "dur": 1.4,
+          "step": 84,
+          "vel": 0.323
+        },
+        {
+          "beat": 145.0,
+          "dur": 1.4,
+          "step": 67,
+          "vel": 0.38
+        },
+        {
+          "beat": 146.0,
+          "dur": 1.4,
+          "step": 53,
+          "vel": 0.361
+        },
+        {
+          "beat": 147.0,
+          "dur": 0.96,
+          "step": 62,
+          "vel": 0.342
+        },
+        {
+          "beat": 184.5,
+          "dur": 2.5,
+          "step": 94,
+          "vel": 0.42
+        },
+        {
+          "beat": 192.5,
+          "dur": 2.5,
+          "step": 94,
+          "vel": 0.42
+        },
+        {
+          "beat": 200.5,
+          "dur": 2.5,
+          "step": 94,
+          "vel": 0.42
+        },
+        {
+          "beat": 208.5,
+          "dur": 2.5,
+          "step": 102,
+          "vel": 0.42
+        },
+        {
+          "beat": 216.5,
+          "dur": 1.46,
+          "step": 102,
+          "vel": 0.42
+        },
+        {
+          "beat": 326.0,
+          "dur": 2.4,
+          "step": 84,
+          "vel": 0.38
+        },
+        {
+          "beat": 330.0,
+          "dur": 2.4,
+          "step": 84,
+          "vel": 0.38
+        },
+        {
+          "beat": 334.0,
+          "dur": 2.4,
+          "step": 84,
+          "vel": 0.38
+        },
+        {
+          "beat": 338.0,
+          "dur": 2.4,
+          "step": 84,
+          "vel": 0.38
+        },
+        {
+          "beat": 342.0,
+          "dur": 2.4,
+          "step": 84,
+          "vel": 0.38
+        },
+        {
+          "beat": 346.0,
+          "dur": 1.96,
+          "step": 84,
+          "vel": 0.38
+        },
+        {
+          "beat": 350.0,
+          "dur": 2.4,
+          "step": 66,
+          "vel": 0.38
+        },
+        {
+          "beat": 354.0,
+          "dur": 2.4,
+          "step": 66,
+          "vel": 0.38
+        },
+        {
+          "beat": 358.0,
+          "dur": 2.4,
+          "step": 66,
+          "vel": 0.38
+        },
+        {
+          "beat": 362.0,
+          "dur": 2.4,
+          "step": 66,
+          "vel": 0.38
+        },
+        {
+          "beat": 366.0,
+          "dur": 1.96,
+          "step": 66,
+          "vel": 0.38
+        },
+        {
+          "beat": 370.0,
+          "dur": 2.4,
+          "step": 84,
+          "vel": 0.38
+        },
+        {
+          "beat": 374.0,
+          "dur": 2.4,
+          "step": 84,
+          "vel": 0.38
+        },
+        {
+          "beat": 378.0,
+          "dur": 2.4,
+          "step": 84,
+          "vel": 0.38
+        }
+      ]
+    },
+    {
+      "id": "harp",
+      "name": "Orchestral Harp (53-EDO)",
+      "instrument": "harp",
+      "gain": 0.86,
+      "notes": [
+        {
+          "beat": 56.0,
+          "dur": 3.0,
+          "step": 0,
+          "vel": 0.52
+        },
+        {
+          "beat": 57.5,
+          "dur": 3.0,
+          "step": 9,
+          "vel": 0.5
+        },
+        {
+          "beat": 59.0,
+          "dur": 4.0,
+          "step": 31,
+          "vel": 0.52
+        },
+        {
+          "beat": 64.0,
+          "dur": 3.0,
+          "step": 0,
+          "vel": 0.48
+        },
+        {
+          "beat": 65.5,
+          "dur": 3.0,
+          "step": 31,
+          "vel": 0.48
+        },
+        {
+          "beat": 67.0,
+          "dur": 5.0,
+          "step": 62,
+          "vel": 0.44
+        },
+        {
+          "beat": 76.3375,
+          "dur": 2.0,
+          "step": 0,
+          "vel": 0.422
+        },
+        {
+          "beat": 77.8375,
+          "dur": 2.0,
+          "step": 0,
+          "vel": 0.422
+        },
+        {
+          "beat": 79.3375,
+          "dur": 2.0,
+          "step": 22,
+          "vel": 0.422
+        },
+        {
+          "beat": 80.8375,
+          "dur": 2.0,
+          "step": 44,
+          "vel": 0.422
+        },
+        {
+          "beat": 82.3375,
+          "dur": 2.0,
+          "step": 31,
+          "vel": 0.422
+        },
+        {
+          "beat": 83.8375,
+          "dur": 2.0,
+          "step": 0,
+          "vel": 0.422
+        },
+        {
+          "beat": 85.3375,
+          "dur": 2.0,
+          "step": 0,
+          "vel": 0.422
+        },
+        {
+          "beat": 86.8375,
+          "dur": 2.0,
+          "step": 22,
+          "vel": 0.422
+        },
+        {
+          "beat": 88.3375,
+          "dur": 2.0,
+          "step": 44,
+          "vel": 0.422
+        },
+        {
+          "beat": 89.8375,
+          "dur": 2.0,
+          "step": 31,
+          "vel": 0.422
+        },
+        {
+          "beat": 91.3375,
+          "dur": 2.0,
+          "step": 0,
+          "vel": 0.422
+        },
+        {
+          "beat": 92.8375,
+          "dur": 2.0,
+          "step": 0,
+          "vel": 0.422
+        },
+        {
+          "beat": 94.3375,
+          "dur": 2.0,
+          "step": 22,
+          "vel": 0.422
+        },
+        {
+          "beat": 95.8375,
+          "dur": 0.1225,
+          "step": 44,
+          "vel": 0.422
+        },
+        {
+          "beat": 97.3375,
+          "dur": 2.0,
+          "step": 31,
+          "vel": 0.422
+        },
+        {
+          "beat": 98.8375,
+          "dur": 2.0,
+          "step": 0,
+          "vel": 0.422
+        },
+        {
+          "beat": 100.3375,
+          "dur": 2.0,
+          "step": 14,
+          "vel": 0.422
+        },
+        {
+          "beat": 101.8375,
+          "dur": 2.0,
+          "step": 22,
+          "vel": 0.422
+        },
+        {
+          "beat": 103.3375,
+          "dur": 2.0,
+          "step": 36,
+          "vel": 0.422
+        },
+        {
+          "beat": 104.8375,
+          "dur": 2.0,
+          "step": 31,
+          "vel": 0.422
+        },
+        {
+          "beat": 106.3375,
+          "dur": 2.0,
+          "step": 0,
+          "vel": 0.422
+        },
+        {
+          "beat": 107.8375,
+          "dur": 2.0,
+          "step": 14,
+          "vel": 0.422
+        },
+        {
+          "beat": 109.3375,
+          "dur": 2.0,
+          "step": 22,
+          "vel": 0.422
+        },
+        {
+          "beat": 110.8375,
+          "dur": 2.0,
+          "step": 36,
+          "vel": 0.422
+        },
+        {
+          "beat": 112.3375,
+          "dur": 2.0,
+          "step": 31,
+          "vel": 0.422
+        },
+        {
+          "beat": 113.8375,
+          "dur": 2.0,
+          "step": 0,
+          "vel": 0.422
+        },
+        {
+          "beat": 115.3375,
+          "dur": 0.6225,
+          "step": 14,
+          "vel": 0.422
+        },
+        {
+          "beat": 116.45,
+          "dur": 2.0,
+          "step": -1,
+          "vel": 0.352
+        },
+        {
+          "beat": 118.45,
+          "dur": 2.0,
+          "step": 30,
+          "vel": 0.352
+        },
+        {
+          "beat": 120.45,
+          "dur": 2.0,
+          "step": -1,
+          "vel": 0.352
+        },
+        {
+          "beat": 122.45,
+          "dur": 2.0,
+          "step": 30,
+          "vel": 0.352
+        },
+        {
+          "beat": 124.45,
+          "dur": 2.0,
+          "step": -1,
+          "vel": 0.352
+        },
+        {
+          "beat": 126.45,
+          "dur": 2.0,
+          "step": 30,
+          "vel": 0.352
+        },
+        {
+          "beat": 128.45,
+          "dur": 2.0,
+          "step": -1,
+          "vel": 0.352
+        },
+        {
+          "beat": 130.45,
+          "dur": 2.0,
+          "step": 30,
+          "vel": 0.352
+        },
+        {
+          "beat": 132.45,
+          "dur": 2.0,
+          "step": -1,
+          "vel": 0.352
+        },
+        {
+          "beat": 134.45,
+          "dur": 1.51,
+          "step": 30,
+          "vel": 0.352
+        },
+        {
+          "beat": 136.45,
+          "dur": 2.0,
+          "step": 0,
+          "vel": 0.334
+        },
+        {
+          "beat": 138.45,
+          "dur": 2.0,
+          "step": 31,
+          "vel": 0.334
+        },
+        {
+          "beat": 140.45,
+          "dur": 2.0,
+          "step": 0,
+          "vel": 0.334
+        },
+        {
+          "beat": 142.45,
+          "dur": 2.0,
+          "step": 31,
+          "vel": 0.334
+        },
+        {
+          "beat": 144.45,
+          "dur": 2.0,
+          "step": 0,
+          "vel": 0.334
+        },
+        {
+          "beat": 146.45,
+          "dur": 1.9,
+          "step": 31,
+          "vel": 0.334
+        },
+        {
+          "beat": 158.0,
+          "dur": 5.2,
+          "step": 0,
+          "vel": 0.48
+        },
+        {
+          "beat": 158.22,
+          "dur": 4.98,
+          "step": 31,
+          "vel": 0.48
+        },
+        {
+          "beat": 158.44,
+          "dur": 4.76,
+          "step": 48,
+          "vel": 0.48
+        },
+        {
+          "beat": 158.66,
+          "dur": 4.54,
+          "step": 62,
+          "vel": 0.48
+        },
+        {
+          "beat": 158.88,
+          "dur": 4.32,
+          "step": 70,
+          "vel": 0.48
+        },
+        {
+          "beat": 166.0,
+          "dur": 5.2,
+          "step": 0,
+          "vel": 0.48
+        },
+        {
+          "beat": 166.22,
+          "dur": 4.98,
+          "step": 31,
+          "vel": 0.48
+        },
+        {
+          "beat": 166.44,
+          "dur": 4.76,
+          "step": 48,
+          "vel": 0.48
+        },
+        {
+          "beat": 166.66,
+          "dur": 4.54,
+          "step": 62,
+          "vel": 0.48
+        },
+        {
+          "beat": 166.88,
+          "dur": 4.32,
+          "step": 70,
+          "vel": 0.48
+        },
+        {
+          "beat": 174.0,
+          "dur": 5.2,
+          "step": 0,
+          "vel": 0.48
+        },
+        {
+          "beat": 174.22,
+          "dur": 4.98,
+          "step": 31,
+          "vel": 0.48
+        },
+        {
+          "beat": 174.44,
+          "dur": 4.76,
+          "step": 48,
+          "vel": 0.48
+        },
+        {
+          "beat": 174.66,
+          "dur": 4.54,
+          "step": 62,
+          "vel": 0.48
+        },
+        {
+          "beat": 174.88,
+          "dur": 4.32,
+          "step": 70,
+          "vel": 0.48
+        },
+        {
+          "beat": 182.0,
+          "dur": 5.2,
+          "step": 10,
+          "vel": 0.48
+        },
+        {
+          "beat": 182.22,
+          "dur": 4.98,
+          "step": 41,
+          "vel": 0.48
+        },
+        {
+          "beat": 182.44,
+          "dur": 4.76,
+          "step": 80,
+          "vel": 0.48
+        },
+        {
+          "beat": 190.0,
+          "dur": 5.2,
+          "step": 10,
+          "vel": 0.48
+        },
+        {
+          "beat": 190.22,
+          "dur": 4.98,
+          "step": 41,
+          "vel": 0.48
+        },
+        {
+          "beat": 190.44,
+          "dur": 4.76,
+          "step": 80,
+          "vel": 0.48
+        },
+        {
+          "beat": 198.0,
+          "dur": 5.2,
+          "step": 10,
+          "vel": 0.48
+        },
+        {
+          "beat": 198.22,
+          "dur": 4.98,
+          "step": 41,
+          "vel": 0.48
+        },
+        {
+          "beat": 198.44,
+          "dur": 4.76,
+          "step": 80,
+          "vel": 0.48
+        },
+        {
+          "beat": 206.0,
+          "dur": 5.2,
+          "step": 32,
+          "vel": 0.48
+        },
+        {
+          "beat": 206.22,
+          "dur": 4.98,
+          "step": 63,
+          "vel": 0.48
+        },
+        {
+          "beat": 206.44,
+          "dur": 4.76,
+          "step": 80,
+          "vel": 0.48
+        },
+        {
+          "beat": 206.66,
+          "dur": 4.54,
+          "step": 94,
+          "vel": 0.48
+        },
+        {
+          "beat": 206.88,
+          "dur": 4.32,
+          "step": 102,
+          "vel": 0.48
+        },
+        {
+          "beat": 214.0,
+          "dur": 3.96,
+          "step": 32,
+          "vel": 0.48
+        },
+        {
+          "beat": 214.22,
+          "dur": 3.74,
+          "step": 63,
+          "vel": 0.48
+        },
+        {
+          "beat": 214.44,
+          "dur": 3.52,
+          "step": 80,
+          "vel": 0.48
+        },
+        {
+          "beat": 214.66,
+          "dur": 3.3,
+          "step": 94,
+          "vel": 0.48
+        },
+        {
+          "beat": 214.88,
+          "dur": 3.08,
+          "step": 102,
+          "vel": 0.48
+        },
+        {
+          "beat": 222.0,
+          "dur": 5.2,
+          "step": 0,
+          "vel": 0.48
+        },
+        {
+          "beat": 222.22,
+          "dur": 4.98,
+          "step": 31,
+          "vel": 0.48
+        },
+        {
+          "beat": 222.44,
+          "dur": 4.76,
+          "step": 62,
+          "vel": 0.48
+        },
+        {
+          "beat": 222.66,
+          "dur": 4.54,
+          "step": 70,
+          "vel": 0.48
+        },
+        {
+          "beat": 230.0,
+          "dur": 5.2,
+          "step": 0,
+          "vel": 0.48
+        },
+        {
+          "beat": 230.22,
+          "dur": 4.98,
+          "step": 31,
+          "vel": 0.48
+        },
+        {
+          "beat": 230.44,
+          "dur": 4.76,
+          "step": 62,
+          "vel": 0.48
+        },
+        {
+          "beat": 230.66,
+          "dur": 4.54,
+          "step": 70,
+          "vel": 0.48
+        },
+        {
+          "beat": 327.5,
+          "dur": 3.2,
+          "step": 31,
+          "vel": 0.4
+        },
+        {
+          "beat": 331.5,
+          "dur": 3.2,
+          "step": 31,
+          "vel": 0.4
+        },
+        {
+          "beat": 335.5,
+          "dur": 3.2,
+          "step": 31,
+          "vel": 0.4
+        },
+        {
+          "beat": 339.5,
+          "dur": 3.2,
+          "step": 31,
+          "vel": 0.4
+        },
+        {
+          "beat": 343.5,
+          "dur": 3.2,
+          "step": 31,
+          "vel": 0.4
+        },
+        {
+          "beat": 347.5,
+          "dur": 0.46,
+          "step": 31,
+          "vel": 0.4
+        },
+        {
+          "beat": 351.5,
+          "dur": 3.2,
+          "step": 13,
+          "vel": 0.4
+        },
+        {
+          "beat": 355.5,
+          "dur": 3.2,
+          "step": 13,
+          "vel": 0.4
+        },
+        {
+          "beat": 359.5,
+          "dur": 3.2,
+          "step": 13,
+          "vel": 0.4
+        },
+        {
+          "beat": 363.5,
+          "dur": 3.2,
+          "step": 13,
+          "vel": 0.4
+        },
+        {
+          "beat": 367.5,
+          "dur": 0.46,
+          "step": 13,
+          "vel": 0.4
+        },
+        {
+          "beat": 371.5,
+          "dur": 3.2,
+          "step": 31,
+          "vel": 0.4
+        },
+        {
+          "beat": 375.5,
+          "dur": 3.2,
+          "step": 31,
+          "vel": 0.4
+        },
+        {
+          "beat": 379.5,
+          "dur": 3.2,
+          "step": 31,
+          "vel": 0.4
+        },
+        {
+          "beat": 393.0,
+          "dur": 6.0,
+          "step": 0,
+          "vel": 0.52
+        },
+        {
+          "beat": 393.18,
+          "dur": 5.82,
+          "step": 31,
+          "vel": 0.52
+        },
+        {
+          "beat": 393.36,
+          "dur": 5.64,
+          "step": 62,
+          "vel": 0.52
+        },
+        {
+          "beat": 393.54,
+          "dur": 5.46,
+          "step": 70,
+          "vel": 0.52
+        },
+        {
+          "beat": 401.0,
+          "dur": 2.96,
+          "step": 0,
+          "vel": 0.52
+        },
+        {
+          "beat": 401.18,
+          "dur": 2.78,
+          "step": 31,
+          "vel": 0.52
+        },
+        {
+          "beat": 401.36,
+          "dur": 2.6,
+          "step": 62,
+          "vel": 0.52
+        },
+        {
+          "beat": 401.54,
+          "dur": 2.42,
+          "step": 70,
+          "vel": 0.52
+        },
+        {
+          "beat": 409.0,
+          "dur": 6.0,
+          "step": 32,
+          "vel": 0.52
+        },
+        {
+          "beat": 409.18,
+          "dur": 5.82,
+          "step": 63,
+          "vel": 0.52
+        },
+        {
+          "beat": 409.36,
+          "dur": 5.64,
+          "step": 80,
+          "vel": 0.52
+        },
+        {
+          "beat": 409.54,
+          "dur": 5.46,
+          "step": 94,
+          "vel": 0.52
+        },
+        {
+          "beat": 409.72,
+          "dur": 5.28,
+          "step": 102,
+          "vel": 0.52
+        },
+        {
+          "beat": 417.0,
+          "dur": 6.0,
+          "step": 32,
+          "vel": 0.52
+        },
+        {
+          "beat": 417.18,
+          "dur": 5.82,
+          "step": 63,
+          "vel": 0.52
+        },
+        {
+          "beat": 417.36,
+          "dur": 5.64,
+          "step": 80,
+          "vel": 0.52
+        },
+        {
+          "beat": 417.54,
+          "dur": 5.46,
+          "step": 94,
+          "vel": 0.52
+        },
+        {
+          "beat": 417.72,
+          "dur": 5.28,
+          "step": 102,
+          "vel": 0.52
+        },
+        {
+          "beat": 425.0,
+          "dur": 6.0,
+          "step": 1,
+          "vel": 0.52
+        },
+        {
+          "beat": 425.18,
+          "dur": 5.82,
+          "step": 32,
+          "vel": 0.52
+        },
+        {
+          "beat": 425.36,
+          "dur": 5.64,
+          "step": 80,
+          "vel": 0.52
+        },
+        {
+          "beat": 425.54,
+          "dur": 5.46,
+          "step": 71,
+          "vel": 0.52
+        },
+        {
+          "beat": 433.0,
+          "dur": 6.0,
+          "step": 1,
+          "vel": 0.52
+        },
+        {
+          "beat": 433.18,
+          "dur": 5.82,
+          "step": 32,
+          "vel": 0.52
+        },
+        {
+          "beat": 433.36,
+          "dur": 5.64,
+          "step": 80,
+          "vel": 0.52
+        },
+        {
+          "beat": 433.54,
+          "dur": 5.46,
+          "step": 71,
+          "vel": 0.52
+        },
+        {
+          "beat": 441.0,
+          "dur": 2.96,
+          "step": 1,
+          "vel": 0.52
+        },
+        {
+          "beat": 441.18,
+          "dur": 2.78,
+          "step": 32,
+          "vel": 0.52
+        },
+        {
+          "beat": 441.36,
+          "dur": 2.6,
+          "step": 80,
+          "vel": 0.52
+        },
+        {
+          "beat": 441.54,
+          "dur": 2.42,
+          "step": 71,
+          "vel": 0.52
+        }
+      ]
+    },
+    {
+      "id": "piano",
+      "name": "Concert Grand Piano",
+      "instrument": "piano",
+      "gain": 0.84,
+      "notes": [
+        {
+          "beat": 156.0,
+          "dur": 7.2,
+          "step": -53,
+          "vel": 0.46
+        },
+        {
+          "beat": 156.16,
+          "dur": 7.04,
+          "step": -22,
+          "vel": 0.46
+        },
+        {
+          "beat": 156.32,
+          "dur": 6.88,
+          "step": -5,
+          "vel": 0.46
+        },
+        {
+          "beat": 156.48,
+          "dur": 6.72,
+          "step": 9,
+          "vel": 0.46
+        },
+        {
+          "beat": 156.64,
+          "dur": 6.56,
+          "step": 17,
+          "vel": 0.46
+        },
+        {
+          "beat": 164.0,
+          "dur": 7.2,
+          "step": -53,
+          "vel": 0.46
+        },
+        {
+          "beat": 164.16,
+          "dur": 7.04,
+          "step": -22,
+          "vel": 0.46
+        },
+        {
+          "beat": 164.32,
+          "dur": 6.88,
+          "step": -5,
+          "vel": 0.46
+        },
+        {
+          "beat": 164.48,
+          "dur": 6.72,
+          "step": 9,
+          "vel": 0.46
+        },
+        {
+          "beat": 164.64,
+          "dur": 6.56,
+          "step": 17,
+          "vel": 0.46
+        },
+        {
+          "beat": 172.0,
+          "dur": 7.2,
+          "step": -53,
+          "vel": 0.46
+        },
+        {
+          "beat": 172.16,
+          "dur": 7.04,
+          "step": -22,
+          "vel": 0.46
+        },
+        {
+          "beat": 172.32,
+          "dur": 6.88,
+          "step": -5,
+          "vel": 0.46
+        },
+        {
+          "beat": 172.48,
+          "dur": 6.72,
+          "step": 9,
+          "vel": 0.46
+        },
+        {
+          "beat": 172.64,
+          "dur": 6.56,
+          "step": 17,
+          "vel": 0.46
+        },
+        {
+          "beat": 180.0,
+          "dur": 7.2,
+          "step": -43,
+          "vel": 0.46
+        },
+        {
+          "beat": 180.16,
+          "dur": 7.04,
+          "step": -12,
+          "vel": 0.46
+        },
+        {
+          "beat": 180.32,
+          "dur": 6.88,
+          "step": 27,
+          "vel": 0.46
+        },
+        {
+          "beat": 188.0,
+          "dur": 7.2,
+          "step": -43,
+          "vel": 0.46
+        },
+        {
+          "beat": 188.16,
+          "dur": 7.04,
+          "step": -12,
+          "vel": 0.46
+        },
+        {
+          "beat": 188.32,
+          "dur": 6.88,
+          "step": 27,
+          "vel": 0.46
+        },
+        {
+          "beat": 196.0,
+          "dur": 7.2,
+          "step": -43,
+          "vel": 0.46
+        },
+        {
+          "beat": 196.16,
+          "dur": 7.04,
+          "step": -12,
+          "vel": 0.46
+        },
+        {
+          "beat": 196.32,
+          "dur": 6.88,
+          "step": 27,
+          "vel": 0.46
+        },
+        {
+          "beat": 204.0,
+          "dur": 7.2,
+          "step": -21,
+          "vel": 0.46
+        },
+        {
+          "beat": 204.16,
+          "dur": 7.04,
+          "step": 10,
+          "vel": 0.46
+        },
+        {
+          "beat": 204.32,
+          "dur": 6.88,
+          "step": 27,
+          "vel": 0.46
+        },
+        {
+          "beat": 204.48,
+          "dur": 6.72,
+          "step": 41,
+          "vel": 0.46
+        },
+        {
+          "beat": 204.64,
+          "dur": 6.56,
+          "step": 49,
+          "vel": 0.46
+        },
+        {
+          "beat": 212.0,
+          "dur": 5.96,
+          "step": -21,
+          "vel": 0.46
+        },
+        {
+          "beat": 212.16,
+          "dur": 5.8,
+          "step": 10,
+          "vel": 0.46
+        },
+        {
+          "beat": 212.32,
+          "dur": 5.64,
+          "step": 27,
+          "vel": 0.46
+        },
+        {
+          "beat": 212.48,
+          "dur": 5.48,
+          "step": 41,
+          "vel": 0.46
+        },
+        {
+          "beat": 212.64,
+          "dur": 5.32,
+          "step": 49,
+          "vel": 0.46
+        },
+        {
+          "beat": 220.0,
+          "dur": 7.2,
+          "step": -53,
+          "vel": 0.46
+        },
+        {
+          "beat": 220.16,
+          "dur": 7.04,
+          "step": -22,
+          "vel": 0.46
+        },
+        {
+          "beat": 220.32,
+          "dur": 6.88,
+          "step": 9,
+          "vel": 0.46
+        },
+        {
+          "beat": 220.48,
+          "dur": 6.72,
+          "step": 17,
+          "vel": 0.46
+        },
+        {
+          "beat": 228.0,
+          "dur": 7.2,
+          "step": -53,
+          "vel": 0.46
+        },
+        {
+          "beat": 228.16,
+          "dur": 7.04,
+          "step": -22,
+          "vel": 0.46
+        },
+        {
+          "beat": 228.32,
+          "dur": 6.88,
+          "step": 9,
+          "vel": 0.46
+        },
+        {
+          "beat": 228.48,
+          "dur": 6.72,
+          "step": 17,
+          "vel": 0.46
+        },
+        {
+          "beat": 392.0,
+          "dur": 7.2,
+          "step": -53,
+          "vel": 0.5
+        },
+        {
+          "beat": 392.14,
+          "dur": 7.06,
+          "step": -22,
+          "vel": 0.5
+        },
+        {
+          "beat": 392.28,
+          "dur": 6.92,
+          "step": 9,
+          "vel": 0.5
+        },
+        {
+          "beat": 392.42,
+          "dur": 6.78,
+          "step": 17,
+          "vel": 0.5
+        },
+        {
+          "beat": 400.0,
+          "dur": 3.96,
+          "step": -53,
+          "vel": 0.5
+        },
+        {
+          "beat": 400.14,
+          "dur": 3.82,
+          "step": -22,
+          "vel": 0.5
+        },
+        {
+          "beat": 400.28,
+          "dur": 3.68,
+          "step": 9,
+          "vel": 0.5
+        },
+        {
+          "beat": 400.42,
+          "dur": 3.54,
+          "step": 17,
+          "vel": 0.5
+        },
+        {
+          "beat": 408.0,
+          "dur": 7.2,
+          "step": -21,
+          "vel": 0.5
+        },
+        {
+          "beat": 408.14,
+          "dur": 7.06,
+          "step": 10,
+          "vel": 0.5
+        },
+        {
+          "beat": 408.28,
+          "dur": 6.92,
+          "step": 27,
+          "vel": 0.5
+        },
+        {
+          "beat": 408.42,
+          "dur": 6.78,
+          "step": 41,
+          "vel": 0.5
+        },
+        {
+          "beat": 408.56,
+          "dur": 6.64,
+          "step": 49,
+          "vel": 0.5
+        },
+        {
+          "beat": 416.0,
+          "dur": 7.2,
+          "step": -21,
+          "vel": 0.5
+        },
+        {
+          "beat": 416.14,
+          "dur": 7.06,
+          "step": 10,
+          "vel": 0.5
+        },
+        {
+          "beat": 416.28,
+          "dur": 6.92,
+          "step": 27,
+          "vel": 0.5
+        },
+        {
+          "beat": 416.42,
+          "dur": 6.78,
+          "step": 41,
+          "vel": 0.5
+        },
+        {
+          "beat": 416.56,
+          "dur": 6.64,
+          "step": 49,
+          "vel": 0.5
+        },
+        {
+          "beat": 424.0,
+          "dur": 7.2,
+          "step": -52,
+          "vel": 0.5
+        },
+        {
+          "beat": 424.14,
+          "dur": 7.06,
+          "step": -21,
+          "vel": 0.5
+        },
+        {
+          "beat": 424.28,
+          "dur": 6.92,
+          "step": 27,
+          "vel": 0.5
+        },
+        {
+          "beat": 424.42,
+          "dur": 6.78,
+          "step": 18,
+          "vel": 0.5
+        },
+        {
+          "beat": 432.0,
+          "dur": 7.2,
+          "step": -52,
+          "vel": 0.5
+        },
+        {
+          "beat": 432.14,
+          "dur": 7.06,
+          "step": -21,
+          "vel": 0.5
+        },
+        {
+          "beat": 432.28,
+          "dur": 6.92,
+          "step": 27,
+          "vel": 0.5
+        },
+        {
+          "beat": 432.42,
+          "dur": 6.78,
+          "step": 18,
+          "vel": 0.5
+        },
+        {
+          "beat": 440.0,
+          "dur": 3.96,
+          "step": -52,
+          "vel": 0.5
+        },
+        {
+          "beat": 440.14,
+          "dur": 3.82,
+          "step": -21,
+          "vel": 0.5
+        },
+        {
+          "beat": 440.28,
+          "dur": 3.68,
+          "step": 27,
+          "vel": 0.5
+        },
+        {
+          "beat": 440.42,
+          "dur": 3.54,
+          "step": 18,
+          "vel": 0.5
+        }
+      ],
+      "pedals": [
+        {
+          "beat": 156.0,
+          "dur": 78.0
+        },
+        {
+          "beat": 384.0,
+          "dur": 68.0
+        }
+      ]
+    },
+    {
+      "id": "violin",
+      "name": "Solo Violin",
+      "instrument": "violin",
+      "gain": 0.86,
+      "notes": [
+        {
+          "beat": 182.0,
+          "dur": 4.0,
+          "step": 80,
+          "vel": 0.72,
+          "vibrato": 0.38
+        },
+        {
+          "beat": 186.5,
+          "dur": 3.5,
+          "step": 93,
+          "vel": 0.76,
+          "vibrato": 0.38
+        },
+        {
+          "beat": 190.5,
+          "dur": 5.5,
+          "step": 63,
+          "vel": 0.68,
+          "vibrato": 0.38
+        },
+        {
+          "beat": 218.5,
+          "dur": 5.0,
+          "step": 70,
+          "vel": 0.64,
+          "vibrato": 0.38
+        },
+        {
+          "beat": 224.0,
+          "dur": 6.0,
+          "step": 84,
+          "vel": 0.6,
+          "vibrato": 0.38
+        },
+        {
+          "beat": 410.0,
+          "dur": 4.0,
+          "step": 71,
+          "vel": 0.72,
+          "vibrato": 0.36
+        },
+        {
+          "beat": 414.5,
+          "dur": 4.0,
+          "step": 85,
+          "vel": 0.76,
+          "vibrato": 0.36
+        },
+        {
+          "beat": 419.0,
+          "dur": 5.5,
+          "step": 102,
+          "vel": 0.72,
+          "vibrato": 0.36
+        },
+        {
+          "beat": 444.0,
+          "dur": 6.0,
+          "step": 31,
+          "vel": 0.48,
+          "vibrato": 0.36
+        },
+        {
+          "beat": 451.0,
+          "dur": 8.0,
+          "step": 0,
+          "vel": 0.36,
+          "vibrato": 0.36
+        }
+      ]
+    },
+    {
+      "id": "viola",
+      "name": "Solo Viola",
+      "instrument": "viola",
+      "gain": 0.88,
+      "notes": [
+        {
+          "beat": 276.0,
+          "dur": 4.0,
+          "step": 0,
+          "vel": 0.66,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 280.5,
+          "dur": 3.5,
+          "step": -14,
+          "vel": 0.64,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 305.0,
+          "dur": 5.0,
+          "step": 17,
+          "vel": 0.6,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 311.0,
+          "dur": 6.0,
+          "step": -22,
+          "vel": 0.52,
+          "vibrato": 0.3
+        }
+      ]
+    },
+    {
+      "id": "cello",
+      "name": "Solo Cello",
+      "instrument": "cello",
+      "gain": 0.92,
+      "notes": [
+        {
+          "beat": 40.5,
+          "dur": 4.5,
+          "step": -17,
+          "vel": 0.68,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 45.5,
+          "dur": 3.5,
+          "step": -22,
+          "vel": 0.64,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 49.5,
+          "dur": 5.5,
+          "step": -39,
+          "vel": 0.62,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 56.5,
+          "dur": 6.0,
+          "step": -44,
+          "vel": 0.54,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 63.0,
+          "dur": 8.0,
+          "step": -53,
+          "vel": 0.48,
+          "vibrato": 0.3
+        },
+        {
+          "beat": 78.0,
+          "dur": 4.5,
+          "step": -22,
+          "vel": 0.72,
+          "vibrato": 0.4
+        },
+        {
+          "beat": 83.0,
+          "dur": 3.5,
+          "step": -31,
+          "vel": 0.68,
+          "vibrato": 0.4
+        },
+        {
+          "beat": 87.0,
+          "dur": 5.5,
+          "step": -44,
+          "vel": 0.64,
+          "vibrato": 0.4
+        },
+        {
+          "beat": 96.5,
+          "dur": 4.5,
+          "step": 0,
+          "vel": 0.76,
+          "vibrato": 0.4
+        },
+        {
+          "beat": 101.5,
+          "dur": 4.0,
+          "step": -17,
+          "vel": 0.74,
+          "vibrato": 0.4
+        },
+        {
+          "beat": 106.0,
+          "dur": 5.0,
+          "step": -22,
+          "vel": 0.7,
+          "vibrato": 0.4
+        },
+        {
+          "beat": 117.0,
+          "dur": 5.5,
+          "step": 13,
+          "vel": 0.74,
+          "vibrato": 0.4
+        },
+        {
+          "beat": 123.0,
+          "dur": 5.0,
+          "step": -1,
+          "vel": 0.68,
+          "vibrato": 0.4
+        },
+        {
+          "beat": 129.0,
+          "dur": 5.0,
+          "step": -23,
+          "vel": 0.62,
+          "vibrato": 0.4
+        },
+        {
+          "beat": 328.0,
+          "dur": 6.0,
+          "step": -39,
+          "vel": 0.62,
+          "vibrato": 0.34
+        },
+        {
+          "beat": 335.0,
+          "dur": 5.5,
+          "step": -48,
+          "vel": 0.56,
+          "vibrato": 0.34
+        },
+        {
+          "beat": 341.0,
+          "dur": 6.0,
+          "step": -53,
+          "vel": 0.52,
+          "vibrato": 0.34
+        }
+      ]
+    },
+    {
+      "id": "slow_strings",
+      "name": "Atmospheric Slow Strings",
+      "instrument": "slow_strings",
+      "gain": 0.76,
+      "notes": [
+        {
+          "beat": 0.0,
+          "dur": 23.92,
+          "step": -53,
+          "vel": 0.34,
+          "swell": "cresc"
+        },
+        {
+          "beat": 0.0,
+          "dur": 23.92,
+          "step": -22,
+          "vel": 0.34,
+          "swell": "cresc"
+        },
+        {
+          "beat": 0.0,
+          "dur": 23.92,
+          "step": 0,
+          "vel": 0.34,
+          "swell": "cresc"
+        },
+        {
+          "beat": 24.0,
+          "dur": 15.92,
+          "step": -53,
+          "vel": 0.42,
+          "swell": "arch"
+        },
+        {
+          "beat": 24.0,
+          "dur": 15.92,
+          "step": -22,
+          "vel": 0.42,
+          "swell": "arch"
+        },
+        {
+          "beat": 24.0,
+          "dur": 15.92,
+          "step": 17,
+          "vel": 0.42,
+          "swell": "arch"
+        },
+        {
+          "beat": 40.0,
+          "dur": 15.92,
+          "step": -70,
+          "vel": 0.46,
+          "swell": "arch"
+        },
+        {
+          "beat": 40.0,
+          "dur": 15.92,
+          "step": -53,
+          "vel": 0.46,
+          "swell": "arch"
+        },
+        {
+          "beat": 40.0,
+          "dur": 15.92,
+          "step": 14,
+          "vel": 0.46,
+          "swell": "arch"
+        },
+        {
+          "beat": 56.0,
+          "dur": 19.92,
+          "step": -53,
+          "vel": 0.38,
+          "swell": "dim"
+        },
+        {
+          "beat": 56.0,
+          "dur": 19.92,
+          "step": -22,
+          "vel": 0.38,
+          "swell": "dim"
+        },
+        {
+          "beat": 56.0,
+          "dur": 19.92,
+          "step": 9,
+          "vel": 0.38,
+          "swell": "dim"
+        },
+        {
+          "beat": 76.0,
+          "dur": 19.92,
+          "step": -53,
+          "vel": 0.46,
+          "swell": "arch"
+        },
+        {
+          "beat": 76.0,
+          "dur": 19.92,
+          "step": -22,
+          "vel": 0.46,
+          "swell": "arch"
+        },
+        {
+          "beat": 76.0,
+          "dur": 19.92,
+          "step": 22,
+          "vel": 0.46,
+          "swell": "arch"
+        },
+        {
+          "beat": 96.0,
+          "dur": 19.92,
+          "step": -31,
+          "vel": 0.54,
+          "swell": "arch"
+        },
+        {
+          "beat": 96.0,
+          "dur": 19.92,
+          "step": 0,
+          "vel": 0.54,
+          "swell": "arch"
+        },
+        {
+          "beat": 96.0,
+          "dur": 19.92,
+          "step": 36,
+          "vel": 0.54,
+          "swell": "arch"
+        },
+        {
+          "beat": 116.0,
+          "dur": 19.92,
+          "step": -71,
+          "vel": 0.5,
+          "swell": "arch"
+        },
+        {
+          "beat": 116.0,
+          "dur": 19.92,
+          "step": -40,
+          "vel": 0.5,
+          "swell": "arch"
+        },
+        {
+          "beat": 116.0,
+          "dur": 19.92,
+          "step": 30,
+          "vel": 0.5,
+          "swell": "arch"
+        },
+        {
+          "beat": 136.0,
+          "dur": 19.92,
+          "step": -53,
+          "vel": 0.44,
+          "swell": "dim"
+        },
+        {
+          "beat": 136.0,
+          "dur": 19.92,
+          "step": -22,
+          "vel": 0.44,
+          "swell": "dim"
+        },
+        {
+          "beat": 136.0,
+          "dur": 19.92,
+          "step": 9,
+          "vel": 0.44,
+          "swell": "dim"
+        },
+        {
+          "beat": 156.0,
+          "dur": 23.92,
+          "step": -53,
+          "vel": 0.42,
+          "swell": "cresc"
+        },
+        {
+          "beat": 156.0,
+          "dur": 23.92,
+          "step": -22,
+          "vel": 0.42,
+          "swell": "cresc"
+        },
+        {
+          "beat": 156.0,
+          "dur": 23.92,
+          "step": 17,
+          "vel": 0.42,
+          "swell": "cresc"
+        },
+        {
+          "beat": 180.0,
+          "dur": 19.92,
+          "step": -43,
+          "vel": 0.48,
+          "swell": "arch"
+        },
+        {
+          "beat": 180.0,
+          "dur": 19.92,
+          "step": -13,
+          "vel": 0.48,
+          "swell": "arch"
+        },
+        {
+          "beat": 180.0,
+          "dur": 19.92,
+          "step": 27,
+          "vel": 0.48,
+          "swell": "arch"
+        },
+        {
+          "beat": 200.0,
+          "dur": 17.92,
+          "step": -21,
+          "vel": 0.44,
+          "swell": "dim"
+        },
+        {
+          "beat": 200.0,
+          "dur": 17.92,
+          "step": 10,
+          "vel": 0.44,
+          "swell": "dim"
+        },
+        {
+          "beat": 200.0,
+          "dur": 17.92,
+          "step": 49,
+          "vel": 0.44,
+          "swell": "dim"
+        },
+        {
+          "beat": 218.0,
+          "dur": 17.92,
+          "step": -53,
+          "vel": 0.42,
+          "swell": "dim"
+        },
+        {
+          "beat": 218.0,
+          "dur": 17.92,
+          "step": -22,
+          "vel": 0.42,
+          "swell": "dim"
+        },
+        {
+          "beat": 218.0,
+          "dur": 17.92,
+          "step": 17,
+          "vel": 0.42,
+          "swell": "dim"
+        },
+        {
+          "beat": 236.0,
+          "dur": 23.92,
+          "step": -52,
+          "vel": 0.44,
+          "swell": "arch"
+        },
+        {
+          "beat": 236.0,
+          "dur": 23.92,
+          "step": -21,
+          "vel": 0.44,
+          "swell": "arch"
+        },
+        {
+          "beat": 236.0,
+          "dur": 23.92,
+          "step": 18,
+          "vel": 0.44,
+          "swell": "arch"
+        },
+        {
+          "beat": 260.0,
+          "dur": 23.92,
+          "step": -31,
+          "vel": 0.5,
+          "swell": "arch"
+        },
+        {
+          "beat": 260.0,
+          "dur": 23.92,
+          "step": 0,
+          "vel": 0.5,
+          "swell": "arch"
+        },
+        {
+          "beat": 260.0,
+          "dur": 23.92,
+          "step": 39,
+          "vel": 0.5,
+          "swell": "arch"
+        },
+        {
+          "beat": 284.0,
+          "dur": 19.92,
+          "step": -22,
+          "vel": 0.44,
+          "swell": "arch"
+        },
+        {
+          "beat": 284.0,
+          "dur": 19.92,
+          "step": 0,
+          "vel": 0.44,
+          "swell": "arch"
+        },
+        {
+          "beat": 284.0,
+          "dur": 19.92,
+          "step": 9,
+          "vel": 0.44,
+          "swell": "arch"
+        },
+        {
+          "beat": 304.0,
+          "dur": 19.92,
+          "step": -53,
+          "vel": 0.4,
+          "swell": "dim"
+        },
+        {
+          "beat": 304.0,
+          "dur": 19.92,
+          "step": -22,
+          "vel": 0.4,
+          "swell": "dim"
+        },
+        {
+          "beat": 304.0,
+          "dur": 19.92,
+          "step": 9,
+          "vel": 0.4,
+          "swell": "dim"
+        },
+        {
+          "beat": 324.0,
+          "dur": 23.92,
+          "step": -53,
+          "vel": 0.38,
+          "swell": "dim"
+        },
+        {
+          "beat": 324.0,
+          "dur": 23.92,
+          "step": -22,
+          "vel": 0.38,
+          "swell": "dim"
+        },
+        {
+          "beat": 324.0,
+          "dur": 23.92,
+          "step": 14,
+          "vel": 0.38,
+          "swell": "dim"
+        },
+        {
+          "beat": 348.0,
+          "dur": 19.92,
+          "step": -71,
+          "vel": 0.36,
+          "swell": "arch"
+        },
+        {
+          "beat": 348.0,
+          "dur": 19.92,
+          "step": -40,
+          "vel": 0.36,
+          "swell": "arch"
+        },
+        {
+          "beat": 348.0,
+          "dur": 19.92,
+          "step": -1,
+          "vel": 0.36,
+          "swell": "arch"
+        },
+        {
+          "beat": 368.0,
+          "dur": 15.92,
+          "step": -53,
+          "vel": 0.34,
+          "swell": "cresc"
+        },
+        {
+          "beat": 368.0,
+          "dur": 15.92,
+          "step": -22,
+          "vel": 0.34,
+          "swell": "cresc"
+        },
+        {
+          "beat": 368.0,
+          "dur": 15.92,
+          "step": 0,
+          "vel": 0.34,
+          "swell": "cresc"
+        },
+        {
+          "beat": 384.0,
+          "dur": 19.92,
+          "step": -53,
+          "vel": 0.44,
+          "swell": "cresc"
+        },
+        {
+          "beat": 384.0,
+          "dur": 19.92,
+          "step": -22,
+          "vel": 0.44,
+          "swell": "cresc"
+        },
+        {
+          "beat": 384.0,
+          "dur": 19.92,
+          "step": 17,
+          "vel": 0.44,
+          "swell": "cresc"
+        },
+        {
+          "beat": 404.0,
+          "dur": 39.92,
+          "step": -21,
+          "vel": 0.56,
+          "swell": "arch"
+        },
+        {
+          "beat": 404.0,
+          "dur": 19.96,
+          "step": 10,
+          "vel": 0.56,
+          "swell": "arch"
+        },
+        {
+          "beat": 404.0,
+          "dur": 19.96,
+          "step": 49,
+          "vel": 0.56,
+          "swell": "arch"
+        },
+        {
+          "beat": 444.0,
+          "dur": 15.92,
+          "step": -53,
+          "vel": 0.36,
+          "swell": "dim"
+        },
+        {
+          "beat": 444.0,
+          "dur": 15.92,
+          "step": -22,
+          "vel": 0.36,
+          "swell": "dim"
+        },
+        {
+          "beat": 444.0,
+          "dur": 15.92,
+          "step": 0,
+          "vel": 0.36,
+          "swell": "dim"
+        }
+      ],
+      "warm_lowpass_hz": 4200.0
+    },
+    {
+      "id": "string_ensemble",
+      "name": "String Orchestra",
+      "instrument": "string_ensemble",
+      "gain": 0.82,
+      "notes": [
+        {
+          "beat": 96.0,
+          "dur": 19.0,
+          "step": -31,
+          "vel": 0.54,
+          "swell": "arch"
+        },
+        {
+          "beat": 96.0,
+          "dur": 19.0,
+          "step": 0,
+          "vel": 0.54,
+          "swell": "arch"
+        },
+        {
+          "beat": 96.0,
+          "dur": 19.0,
+          "step": 36,
+          "vel": 0.54,
+          "swell": "arch"
+        },
+        {
+          "beat": 116.0,
+          "dur": 19.0,
+          "step": -18,
+          "vel": 0.5,
+          "swell": "dim"
+        },
+        {
+          "beat": 116.0,
+          "dur": 19.0,
+          "step": 13,
+          "vel": 0.5,
+          "swell": "dim"
+        },
+        {
+          "beat": 116.0,
+          "dur": 19.0,
+          "step": 52,
+          "vel": 0.5,
+          "swell": "dim"
+        },
+        {
+          "beat": 408.0,
+          "dur": 15.8,
+          "step": -21,
+          "vel": 0.54,
+          "swell": "arch"
+        },
+        {
+          "beat": 408.0,
+          "dur": 15.8,
+          "step": 10,
+          "vel": 0.54,
+          "swell": "arch"
+        },
+        {
+          "beat": 408.0,
+          "dur": 15.8,
+          "step": 49,
+          "vel": 0.54,
+          "swell": "arch"
+        },
+        {
+          "beat": 424.0,
+          "dur": 16.0,
+          "step": 1,
+          "vel": 0.54,
+          "swell": "dim"
+        },
+        {
+          "beat": 424.0,
+          "dur": 16.0,
+          "step": 32,
+          "vel": 0.54,
+          "swell": "dim"
+        },
+        {
+          "beat": 424.0,
+          "dur": 16.0,
+          "step": 71,
+          "vel": 0.54,
+          "swell": "dim"
+        }
+      ],
+      "warm_lowpass_hz": 5200.0
+    },
+    {
+      "id": "tremolo_strings",
+      "name": "Tremolo Strings",
+      "instrument": "tremolo_strings",
+      "gain": 0.68,
+      "notes": [
+        {
+          "beat": 40.0,
+          "dur": 3.8,
+          "step": 0,
+          "vel": 0.48,
+          "swell": "arch"
+        },
+        {
+          "beat": 40.0,
+          "dur": 3.8,
+          "step": 14,
+          "vel": 0.48,
+          "swell": "arch"
+        },
+        {
+          "beat": 40.0,
+          "dur": 3.8,
+          "step": 36,
+          "vel": 0.48,
+          "swell": "arch"
+        },
+        {
+          "beat": 44.0,
+          "dur": 3.8,
+          "step": 0,
+          "vel": 0.48,
+          "swell": "arch"
+        },
+        {
+          "beat": 44.0,
+          "dur": 3.8,
+          "step": 14,
+          "vel": 0.48,
+          "swell": "arch"
+        },
+        {
+          "beat": 44.0,
+          "dur": 3.8,
+          "step": 36,
+          "vel": 0.48,
+          "swell": "arch"
+        },
+        {
+          "beat": 48.0,
+          "dur": 3.8,
+          "step": 0,
+          "vel": 0.48,
+          "swell": "arch"
+        },
+        {
+          "beat": 48.0,
+          "dur": 3.8,
+          "step": 14,
+          "vel": 0.48,
+          "swell": "arch"
+        },
+        {
+          "beat": 48.0,
+          "dur": 3.8,
+          "step": 36,
+          "vel": 0.48,
+          "swell": "arch"
+        },
+        {
+          "beat": 52.0,
+          "dur": 3.8,
+          "step": 0,
+          "vel": 0.48,
+          "swell": "arch"
+        },
+        {
+          "beat": 52.0,
+          "dur": 3.8,
+          "step": 14,
+          "vel": 0.48,
+          "swell": "arch"
+        },
+        {
+          "beat": 52.0,
+          "dur": 3.8,
+          "step": 36,
+          "vel": 0.48,
+          "swell": "arch"
+        }
+      ],
+      "warm_lowpass_hz": 4400.0
+    },
+    {
+      "id": "pizzicato",
+      "name": "Pizzicato Strings",
+      "instrument": "pizzicato",
+      "gain": 0.82,
+      "notes": [
+        {
+          "beat": 240.0,
+          "dur": 0.7,
+          "step": -52,
+          "vel": 0.46
+        },
+        {
+          "beat": 242.0,
+          "dur": 0.7,
+          "step": -21,
+          "vel": 0.46
+        },
+        {
+          "beat": 244.0,
+          "dur": 0.7,
+          "step": -52,
+          "vel": 0.46
+        },
+        {
+          "beat": 246.0,
+          "dur": 0.7,
+          "step": -21,
+          "vel": 0.46
+        },
+        {
+          "beat": 248.0,
+          "dur": 0.7,
+          "step": -52,
+          "vel": 0.46
+        },
+        {
+          "beat": 250.0,
+          "dur": 0.7,
+          "step": -21,
+          "vel": 0.46
+        },
+        {
+          "beat": 252.0,
+          "dur": 0.7,
+          "step": -52,
+          "vel": 0.46
+        },
+        {
+          "beat": 254.0,
+          "dur": 0.7,
+          "step": -21,
+          "vel": 0.46
+        },
+        {
+          "beat": 256.0,
+          "dur": 0.7,
+          "step": -52,
+          "vel": 0.46
+        },
+        {
+          "beat": 258.0,
+          "dur": 0.7,
+          "step": -21,
+          "vel": 0.46
+        },
+        {
+          "beat": 260.0,
+          "dur": 0.7,
+          "step": -31,
+          "vel": 0.46
+        },
+        {
+          "beat": 262.0,
+          "dur": 0.7,
+          "step": 0,
+          "vel": 0.46
+        },
+        {
+          "beat": 264.0,
+          "dur": 0.7,
+          "step": -31,
+          "vel": 0.46
+        },
+        {
+          "beat": 266.0,
+          "dur": 0.7,
+          "step": 0,
+          "vel": 0.46
+        },
+        {
+          "beat": 268.0,
+          "dur": 0.7,
+          "step": -31,
+          "vel": 0.46
+        },
+        {
+          "beat": 270.0,
+          "dur": 0.7,
+          "step": 0,
+          "vel": 0.46
+        },
+        {
+          "beat": 272.0,
+          "dur": 0.7,
+          "step": -31,
+          "vel": 0.46
+        },
+        {
+          "beat": 274.0,
+          "dur": 0.7,
+          "step": 0,
+          "vel": 0.46
+        },
+        {
+          "beat": 276.0,
+          "dur": 0.7,
+          "step": -31,
+          "vel": 0.46
+        },
+        {
+          "beat": 278.0,
+          "dur": 0.7,
+          "step": 0,
+          "vel": 0.46
+        },
+        {
+          "beat": 280.0,
+          "dur": 0.7,
+          "step": -31,
+          "vel": 0.46
+        },
+        {
+          "beat": 282.0,
+          "dur": 0.7,
+          "step": 0,
+          "vel": 0.46
+        },
+        {
+          "beat": 284.0,
+          "dur": 0.7,
+          "step": -22,
+          "vel": 0.46
+        },
+        {
+          "beat": 286.0,
+          "dur": 0.7,
+          "step": 9,
+          "vel": 0.46
+        },
+        {
+          "beat": 288.0,
+          "dur": 0.7,
+          "step": -22,
+          "vel": 0.46
+        },
+        {
+          "beat": 290.0,
+          "dur": 0.7,
+          "step": 9,
+          "vel": 0.46
+        },
+        {
+          "beat": 292.0,
+          "dur": 0.7,
+          "step": -22,
+          "vel": 0.46
+        },
+        {
+          "beat": 294.0,
+          "dur": 0.7,
+          "step": 9,
+          "vel": 0.46
+        },
+        {
+          "beat": 296.0,
+          "dur": 0.7,
+          "step": -22,
+          "vel": 0.46
+        },
+        {
+          "beat": 298.0,
+          "dur": 0.7,
+          "step": 9,
+          "vel": 0.46
+        },
+        {
+          "beat": 300.0,
+          "dur": 0.7,
+          "step": -22,
+          "vel": 0.46
+        },
+        {
+          "beat": 302.0,
+          "dur": 0.7,
+          "step": 9,
+          "vel": 0.46
+        },
+        {
+          "beat": 304.0,
+          "dur": 0.7,
+          "step": -53,
+          "vel": 0.46
+        },
+        {
+          "beat": 306.0,
+          "dur": 0.7,
+          "step": -22,
+          "vel": 0.46
+        },
+        {
+          "beat": 308.0,
+          "dur": 0.7,
+          "step": -53,
+          "vel": 0.46
+        },
+        {
+          "beat": 310.0,
+          "dur": 0.7,
+          "step": -22,
+          "vel": 0.46
+        }
+      ]
+    },
+    {
+      "id": "timpani",
+      "name": "Distant Thunder Timpani",
+      "instrument": "timpani",
+      "gain": 0.62,
+      "notes": [
+        {
+          "beat": 40.0,
+          "dur": 1.6,
+          "step": -106,
+          "vel": 0.46
+        },
+        {
+          "beat": 44.0,
+          "dur": 1.6,
+          "step": -106,
+          "vel": 0.46
+        },
+        {
+          "beat": 48.0,
+          "dur": 1.6,
+          "step": -106,
+          "vel": 0.46
+        },
+        {
+          "beat": 52.0,
+          "dur": 1.6,
+          "step": -106,
+          "vel": 0.46
+        },
+        {
+          "beat": 80.0,
+          "dur": 2.4,
+          "step": -106,
+          "vel": 0.44
+        },
+        {
+          "beat": 96.0,
+          "dur": 2.4,
+          "step": -106,
+          "vel": 0.44
+        },
+        {
+          "beat": 112.0,
+          "dur": 2.4,
+          "step": -106,
+          "vel": 0.44
+        },
+        {
+          "beat": 128.0,
+          "dur": 2.4,
+          "step": -107,
+          "vel": 0.44
+        }
+      ]
+    }
+  ]
+}
