@@ -124,6 +124,7 @@ ALLOWED_INSTRUMENTS = {
     "string_ensemble",
     "tremolo_strings",
     "flute",
+    "clarinet",
     "english_horn",
     "french_horn",
     "trombone",
@@ -281,9 +282,69 @@ class TrackSpec:
     pedals: List[Dict[str, float]] = field(default_factory=list)
 
 
+VARIATIONS: Dict[str, Dict] = {
+    "var1_warm_shakuhachi": {
+        "stem": "shodoritu_var1_warm_shakuhachi",
+        "title": "Shodoritu Var 1: Warm Shakuhachi — 2600 Hz LP + Rub Fixes",
+        "description": (
+            "Audition Variation 1: Keeps the shakuhachi bansuri rolled down cleanly to 2600 Hz LP, "
+            "adds 2400 Hz LP on English Horn and 2200 Hz LP on Ektara, and fixes the 0:27 & 4:51 rubs "
+            "plus Hemonto ~3:03 woodwind/ektara balance."
+        ),
+        "tracks": {
+            "bansuri": {"instrument": "shakuhachi", "warm_lowpass_hz": 2600.0, "gain": 0.80, "name": "Bansuri (Warm Shakuhachi LP)"},
+            "english_horn": {"instrument": "english_horn", "warm_lowpass_hz": 2400.0, "gain": 0.76, "name": "English Horn (2400 Hz Warm LP)"},
+            "ektara": {"warm_lowpass_hz": 2200.0, "gain": 0.80, "name": "Ektara (Warm Gourd LP)"},
+        },
+    },
+    "var2_velvet_flute": {
+        "stem": "shodoritu_var2_velvet_flute",
+        "title": "Shodoritu Var 2: Velvet Flute — Soft Low-Passed Flute (Zero Reed Edge)",
+        "description": (
+            "Audition Variation 2: Swaps the breathy shakuhachi bansuri for a velvety low-passed Concert "
+            "Flute (2400 Hz LP) for zero breathy edge, paired with 2400 Hz LP English Horn, 2200 Hz LP "
+            "Ektara, and all 0:27 / 3:03 / 4:51 harmonic smoothness fixes."
+        ),
+        "tracks": {
+            "bansuri": {"instrument": "flute", "warm_lowpass_hz": 2400.0, "gain": 0.82, "name": "Bansuri (Velvet Flute LP)"},
+            "english_horn": {"instrument": "english_horn", "warm_lowpass_hz": 2400.0, "gain": 0.76, "name": "English Horn (2400 Hz Warm LP)"},
+            "ektara": {"warm_lowpass_hz": 2200.0, "gain": 0.80, "name": "Ektara (Warm Gourd LP)"},
+        },
+    },
+    "var3_clarinet_wood": {
+        "stem": "shodoritu_var3_clarinet_wood",
+        "title": "Shodoritu Var 3: Woody Clarinet — Hollow Clarinet Bansuri (2000 Hz LP)",
+        "description": (
+            "Audition Variation 3: Voices the bansuri line on a warm chalumeau/hollow Clarinet (2000 Hz LP) "
+            "with darker 2200 Hz LP English Horn, 2000 Hz LP Ektara, and all 0:27 / 3:03 / 4:51 rub fixes."
+        ),
+        "tracks": {
+            "bansuri": {"instrument": "clarinet", "warm_lowpass_hz": 2000.0, "gain": 0.78, "name": "Bansuri (Woody Clarinet LP)"},
+            "english_horn": {"instrument": "english_horn", "warm_lowpass_hz": 2200.0, "gain": 0.74, "name": "English Horn (2200 Hz Dark LP)"},
+            "ektara": {"warm_lowpass_hz": 2000.0, "gain": 0.78, "name": "Ektara (Dark Gourd LP)"},
+        },
+    },
+    "var4_silky_chamber": {
+        "stem": "shodoritu_var4_silky_chamber",
+        "title": "Shodoritu Var 4: Ultra-Smooth — Soft Flute + Alto Viola (Zero Reeds)",
+        "description": (
+            "Audition Variation 4: Completely eliminates every breathy or double-reed nasal edge by "
+            "playing Bansuri on a soft 2200 Hz LP Flute and replacing English Horn in Hemonto & Sheet with "
+            "a singing 2600 Hz LP Alto Viola, alongside 1800 Hz LP Ektara and all 0:27 / 3:03 / 4:51 fixes."
+        ),
+        "tracks": {
+            "bansuri": {"instrument": "flute", "warm_lowpass_hz": 2200.0, "gain": 0.80, "name": "Bansuri (Silky Flute LP)"},
+            "english_horn": {"instrument": "viola", "warm_lowpass_hz": 2600.0, "gain": 0.86, "name": "Alto Viola (Replaces English Horn)"},
+            "ektara": {"warm_lowpass_hz": 1800.0, "gain": 0.76, "name": "Ektara (Ultra-Warm LP)"},
+        },
+    },
+}
+
+
 class ScoreBuilder:
-    def __init__(self, tempo_segments: List[Tuple[float, float]]):
+    def __init__(self, tempo_segments: List[Tuple[float, float]], variant: Optional[str] = None):
         self.tempo = TempoMap(tempo_segments)
+        self.variant = variant
         self.grid: List[ChordSpan] = []
         self.tracks: Dict[str, TrackSpec] = {}
         self.sections: List[Dict] = []
@@ -314,6 +375,19 @@ class ScoreBuilder:
         ]
         for s in specs:
             self.tracks[s.id] = s
+        if self.variant:
+            v_cfg = VARIATIONS[self.variant]
+            for tid, overrides in v_cfg.get("tracks", {}).items():
+                if tid in self.tracks:
+                    ts = self.tracks[tid]
+                    if "instrument" in overrides:
+                        ts.instrument = overrides["instrument"]
+                    if "warm_lowpass_hz" in overrides:
+                        ts.warm_lowpass_hz = overrides["warm_lowpass_hz"]
+                    if "gain" in overrides:
+                        ts.gain = overrides["gain"]
+                    if "name" in overrides:
+                        ts.name = overrides["name"]
 
     def add_section(self, beat: float, title: str) -> None:
         self.sections.append({"beat": round(beat, 3), "title": title})
@@ -446,15 +520,22 @@ class ScoreBuilder:
                 td["pedals"] = sorted(s.pedals, key=lambda x: x["beat"])
             tracks_out.append(td)
 
+        title = "Shodoritu (ষড়ঋতু) — Six Seasons of Bangladesh in 53-EDO"
+        description = (
+            "An atmospheric, seamlessly loopable ~6-minute (360s) 53-EDO symphonic poem sweeping across the "
+            "six seasons of Bangladesh — Grishmo (Summer Bhairav dusk & Kalboishakhi gust), Borsha (Monsoon "
+            "Megh Malhar raindrops & longing), Shorot (Autumn Yaman river glow), Hemonto (Harvest Khamaj Baul "
+            "warmth), Sheet (Winter Bhairavi fog solitude), and Boshonto (Spring Basant petal bloom returning "
+            "seamlessly into Summer's opening Sa drone)."
+        )
+        if self.variant:
+            v_cfg = VARIATIONS[self.variant]
+            title = v_cfg["title"]
+            description = v_cfg["description"]
+
         return {
-            "title": "Shodoritu (ষড়ঋতু) — Six Seasons of Bangladesh in 53-EDO",
-            "description": (
-                "An atmospheric, seamlessly loopable ~6-minute (360s) 53-EDO symphonic poem sweeping across the "
-                "six seasons of Bangladesh — Grishmo (Summer Bhairav dusk & Kalboishakhi gust), Borsha (Monsoon "
-                "Megh Malhar raindrops & longing), Shorot (Autumn Yaman river glow), Hemonto (Harvest Khamaj Baul "
-                "warmth), Sheet (Winter Bhairavi fog solitude), and Boshonto (Spring Basant petal bloom returning "
-                "seamlessly into Summer's opening Sa drone)."
-            ),
+            "title": title,
+            "description": description,
             "sample_rate": 48000,
             "tail_seconds": 4.5,
             "reverb_rt60": 2.4,
@@ -647,7 +728,8 @@ def _add_monsoon_rain_curtain(sb: ScoreBuilder, start: float, end: float) -> Non
 # =============================================================================
 # Full 6-Season Shodoritu Composition (476.0 beats -> ~360.0 seconds)
 # =============================================================================
-def compose_shodoritu() -> Tuple[ScoreBuilder, Dict]:
+def compose_shodoritu(variant: Optional[str] = None) -> Tuple[ScoreBuilder, Dict]:
+    smooth = variant is not None
     # Smooth, natural tempo map starting & ending at exact 68.0 BPM for seamless loop
     tempo_segments = [
         (0.0, 68.0),    # I. Grishmo warm twilight stillness
@@ -675,12 +757,14 @@ def compose_shodoritu() -> Tuple[ScoreBuilder, Dict]:
         (468.0, 68.0),  # Return seamlessly to 68.0 BPM home pulse
         (476.0, 68.0),
     ]
-    sb = ScoreBuilder(tempo_segments)
+    sb = ScoreBuilder(tempo_segments, variant=variant)
 
     # =========================================================================
     # I. GRISHMO (গ্রীষ্ম — Summer, Beats 0.0 .. 92.0, Bhairav Dusk -> Kalboishakhi Tornado)
     # =========================================================================
     sb.add_section(0.0, "I. Grishmo (গ্রীষ্ম) — Summer Dusk & Kalboishakhi Tornado")
+    if smooth:
+        sb.add_section(24.0, "★ Check 1: Pre-Storm (0:27 Rub Fix)")
     sb.add_span(0.0, 24.0, C, "open5", "I.Grishmo_SaDrone", pedal_pc=G)
     sb.add_span(24.0, 36.0, C, "bhairav", "I.Grishmo_BarometricDrop_Bhairav", pedal_pc=C)
     sb.add_span(36.0, 52.0, AB, "maj", "I.Grishmo_KalboishakhiWall_Ab", pedal_pc=C)
@@ -689,7 +773,10 @@ def compose_shodoritu() -> Tuple[ScoreBuilder, Dict]:
 
     # Warm dusk opening (keeps octave 4 open around Bansuri so ~10s has zero minor-second rub!)
     _add_ambient_pad(sb, 0.0, 24.0, [pitch(C, 3), pitch(G, 3)], 0.34, swell="cresc")
-    _add_ambient_pad(sb, 24.0, 36.0, [pitch(C, 3), pitch(G, 3), pitch(E, 4)], 0.40, swell="arch")
+    if smooth:
+        _add_ambient_pad(sb, 24.0, 36.0, [pitch(C, 3), pitch(G, 3)], 0.36, swell="arch")
+    else:
+        _add_ambient_pad(sb, 24.0, 36.0, [pitch(C, 3), pitch(G, 3), pitch(E, 4)], 0.40, swell="arch")
     _add_ambient_pad(sb, 36.0, 52.0, [pitch(AB, 2), pitch(C, 3), pitch(EB, 4)], 0.48, swell="cresc")
     _add_ambient_pad(sb, 52.0, 72.0, [pitch(F, 3), pitch(C, 4), pitch(AB, 4)], 0.50, swell="dim")
     _add_ambient_pad(sb, 72.0, 92.0, [pitch(C, 3), pitch(G, 3), pitch(D, 4)], 0.38, swell="dim")
@@ -698,21 +785,43 @@ def compose_shodoritu() -> Tuple[ScoreBuilder, Dict]:
     _add_ektara_breath(sb, 76.0, 92.0, vel=0.38, step_len=4.0)
 
     # Serene late-afternoon Bansuri & Sitar opening (~10s smooth & luminous, no harsh Db4 over C4)
+    bansuri_grishmo_24_36 = (
+        [
+            (25.0, 3.2, pitch(G, 4), 0.48),
+            (28.5, 2.8, pitch(F, 4), 0.46),
+            (31.6, 3.4, pitch(E, 4), 0.44),
+        ]
+        if smooth
+        else [
+            (25.0, 3.5, pitch(G, 4), 0.56),
+            (29.0, 4.0, pitch(AB, 4), 0.58),
+        ]
+    )
     sb.phrase("bansuri", [
         (3.5, 4.8, pitch(E, 4), 0.48),
         (9.0, 4.2, pitch(G, 4), 0.48),
         (14.0, 5.2, pitch(E, 4), 0.45),
         (19.8, 3.8, pitch(C, 4), 0.42),
-        (25.0, 3.5, pitch(G, 4), 0.56),
-        (29.0, 4.0, pitch(AB, 4), 0.58),
+        *bansuri_grishmo_24_36,
     ], vibrato=0.32)
+    sitar_grishmo_24_36 = (
+        [
+            (24.5, 2.5, pitch(E, 4), 0.56),
+            (27.5, 2.2, pitch(F, 4), 0.52),
+            (30.0, 3.0, pitch(E, 4), 0.50),
+        ]
+        if smooth
+        else [
+            (24.5, 2.5, pitch(E, 4), 0.62),
+            (27.5, 2.2, pitch(DB, 5), 0.56),
+            (30.0, 3.0, pitch(C, 5), 0.58),
+        ]
+    )
     sb.phrase("sitar", [
         (16.0, 1.8, pitch(C, 4), 0.58),
         (18.0, 1.8, pitch(E, 4), 0.62),
         (20.2, 2.2, pitch(G, 4), 0.64),
-        (24.5, 2.5, pitch(E, 4), 0.62),
-        (27.5, 2.2, pitch(DB, 5), 0.56),
-        (30.0, 3.0, pitch(C, 5), 0.58),
+        *sitar_grishmo_24_36,
         (78.0, 2.5, pitch(G, 4), 0.58),
         (81.0, 3.5, pitch(D, 4), 0.54),
     ])
@@ -853,7 +962,10 @@ def compose_shodoritu() -> Tuple[ScoreBuilder, Dict]:
     # =========================================================================
     # IV. HEMONTO (হেমন্ত — Harvest, Beats 252.0 .. 340.0, Khamaj & 7:4 Warmth k=+1 -> 0)
     # =========================================================================
-    sb.add_section(252.0, "IV. Hemonto (হেমন্ত) — Harvest Gold & Baul Spirit")
+    sb.add_section(
+        252.0,
+        "★ Check 2: IV. Hemonto (3:03 Woodwind & Ektara)" if smooth else "IV. Hemonto (হেমন্ত) — Harvest Gold & Baul Spirit",
+    )
     sb.add_span(252.0, 276.0, C + 1, "dom7", "IV.Hemonto_Baul_C7_k+1", pedal_pc=C + 1)
     sb.add_span(276.0, 300.0, F, "maj", "IV.Hemonto_Harvest_F", pedal_pc=C)
     sb.add_span(300.0, 320.0, G, "sus4", "IV.Hemonto_Dusk_Gsus4", pedal_pc=D)
@@ -864,7 +976,7 @@ def compose_shodoritu() -> Tuple[ScoreBuilder, Dict]:
     _add_ambient_pad(sb, 300.0, 320.0, [pitch(G, 3), pitch(C, 4), pitch(D, 4)], 0.44, swell="arch")
     _add_ambient_pad(sb, 320.0, 340.0, [pitch(C, 3), pitch(G, 3), pitch(D, 4)], 0.40, swell="dim")
 
-    _add_ektara_breath(sb, 252.0, 340.0, vel=0.52, step_len=2.0)
+    _add_ektara_breath(sb, 252.0, 340.0, vel=0.40 if smooth else 0.52, step_len=2.0)
     _add_dotara_sway(sb, 252.0, 332.0, vel=0.58, pattern="harvest")
 
     for bp in range(256, 328, 2):
@@ -875,16 +987,17 @@ def compose_shodoritu() -> Tuple[ScoreBuilder, Dict]:
     sb.chord("french_horn", 276.0, 11.0, [pitch(F, 3), pitch(C, 4), pitch(A, 4)], 0.52, swell="arch")
     sb.chord("french_horn", 300.0, 12.0, [pitch(G, 3), pitch(D, 4), pitch(C, 5)], 0.46, swell="dim")
 
+    eh_scale = 0.80 if smooth else 1.0
     sb.phrase("english_horn", [
-        (256.0, 3.0, pitch(E, 4, +1), 0.68),
-        (259.5, 2.5, pitch(BB_HARM, 4, +1), 0.72),
-        (262.5, 3.5, pitch(A, 4, +1), 0.70),
-        (266.5, 4.5, pitch(G, 4, +1), 0.66),
-        (280.0, 3.5, pitch(A, 4), 0.74),
-        (284.0, 3.0, pitch(G, 4), 0.68),
-        (287.5, 4.5, pitch(F, 4), 0.64),
-        (306.0, 5.0, pitch(D, 4), 0.62),
-        (312.0, 6.0, pitch(C, 4), 0.56),
+        (256.0, 3.0, pitch(E, 4, +1), round(0.68 * eh_scale, 3)),
+        (259.5, 2.5, pitch(BB_HARM, 4, +1), round(0.72 * eh_scale, 3)),
+        (262.5, 3.5, pitch(A, 4, +1), round(0.70 * eh_scale, 3)),
+        (266.5, 4.5, pitch(G, 4, +1), round(0.66 * eh_scale, 3)),
+        (280.0, 3.5, pitch(A, 4), round(0.74 * eh_scale, 3)),
+        (284.0, 3.0, pitch(G, 4), round(0.68 * eh_scale, 3)),
+        (287.5, 4.5, pitch(F, 4), round(0.64 * eh_scale, 3)),
+        (306.0, 5.0, pitch(D, 4), round(0.62 * eh_scale, 3)),
+        (312.0, 6.0, pitch(C, 4), round(0.56 * eh_scale, 3)),
     ], vibrato=0.35)
     sb.phrase("viola", [
         (292.0, 4.0, pitch(C, 4), 0.66),
@@ -901,9 +1014,18 @@ def compose_shodoritu() -> Tuple[ScoreBuilder, Dict]:
     sb.add_span(364.0, 384.0, AB - 1, "maj7", "V.Sheet_Bhairavi_Ab_k-1", pedal_pc=C - 1)
     sb.add_span(384.0, 400.0, C, "open5", "V.Sheet_DawnHush", pedal_pc=G)
 
+    if smooth:
+        sb.add_section(380.0, "★ Check 3: Sheet Ending (4:51 Bansuri Fix)")
     _add_ambient_pad(sb, 340.0, 364.0, [pitch(C, 3), pitch(G, 3), pitch(EB, 4)], 0.38, swell="dim")
     _add_ambient_pad(sb, 364.0, 384.0, [pitch(AB, 2, -1), pitch(EB, 3, -1), pitch(C, 4, -1)], 0.36, swell="arch")
-    _add_ambient_pad(sb, 384.0, 400.0, [pitch(C, 3), pitch(G, 3), pitch(C, 4)], 0.34, swell="cresc")
+    _add_ambient_pad(
+        sb,
+        384.0,
+        400.0,
+        [pitch(C, 3), pitch(G, 3)] if smooth else [pitch(C, 3), pitch(G, 3), pitch(C, 4)],
+        0.34,
+        swell="cresc",
+    )
 
     for bw in range(342, 398, 4):
         st_top = pitch(G, 5) if bw < 364 else (pitch(EB, 5, -1) if bw < 384 else pitch(G, 5))
@@ -920,11 +1042,21 @@ def compose_shodoritu() -> Tuple[ScoreBuilder, Dict]:
         (370.5, 4.5, pitch(EB, 4, -1), 0.60),
         (376.0, 6.0, pitch(AB, 3, -1), 0.54),
     ], vibrato=0.32)
-    sb.phrase("bansuri", [
-        (384.0, 5.0, pitch(G, 4), 0.54),
-        (389.5, 4.5, pitch(DB, 4), 0.48),
-        (394.5, 5.0, pitch(C, 4), 0.44),
-    ], vibrato=0.30)
+    sb.phrase(
+        "bansuri",
+        [
+            (384.0, 4.8, pitch(G, 4), 0.48),
+            (389.5, 4.5, pitch(D, 4), 0.44),
+            (394.5, 5.0, pitch(C, 4), 0.40),
+        ]
+        if smooth
+        else [
+            (384.0, 5.0, pitch(G, 4), 0.54),
+            (389.5, 4.5, pitch(DB, 4), 0.48),
+            (394.5, 5.0, pitch(C, 4), 0.44),
+        ],
+        vibrato=0.30,
+    )
 
     # =========================================================================
     # VI. BOSHONTO (বসন্ত — Spring, Beats 400.0 .. 476.0, Basant Bloom -> Sa Loop k=0)
@@ -1142,7 +1274,20 @@ def main() -> None:
     parser.add_argument("--fold-loop", nargs=2, metavar=("RAW_WAV", "OUT_WAV"), help="Fold reverb tail cleanly for infinite loop")
     parser.add_argument("--concat-out", type=Path, default=None, help="Optional connected N-cycle loop WAV output path")
     parser.add_argument("--cycles", type=int, default=2, help="Number of cycles to connect when --concat-out is given")
+    parser.add_argument("--emit-variations", action="store_true", help="Compose, validate, and write all 4 timbre/smoothness audition variations")
     args = parser.parse_args()
+
+    repo_root = Path(__file__).resolve().parents[1]
+
+    if args.emit_variations:
+        for v_key, v_cfg in VARIATIONS.items():
+            sb_v, score_v = compose_shodoritu(variant=v_key)
+            validate_score(sb_v, score_v)
+            v_path = repo_root / "scores" / f"{v_cfg['stem']}.json"
+            v_path.parent.mkdir(parents=True, exist_ok=True)
+            v_path.write_text(json.dumps(score_v, indent=2, ensure_ascii=False), encoding="utf-8")
+            print(f"Wrote {v_path} ({v_path.stat().st_size / 1024:.1f} KB)")
+        return
 
     sb, score = compose_shodoritu()
     t_loop = validate_score(sb, score)
@@ -1157,7 +1302,6 @@ def main() -> None:
         )
         return
 
-    repo_root = Path(__file__).resolve().parents[1]
     out_path = repo_root / "scores" / "shodoritu_6min.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(score, indent=2, ensure_ascii=False), encoding="utf-8")
