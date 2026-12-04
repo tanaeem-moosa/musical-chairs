@@ -352,18 +352,18 @@ class ScoreBuilder:
 
     def _init_tracks(self) -> None:
         specs = [
-            TrackSpec("ektara", "Ektara (Gourd Drone & Meend)", "ektara", gain=0.92),
+            TrackSpec("ektara", "Ektara (Gourd Drone & Meend)", "ektara", warm_lowpass_hz=2200.0, gain=0.80),
             TrackSpec("dotara", "Dotara (Bengal 4-String Lute)", "dotara", warm_lowpass_hz=5600.0, gain=0.92),
             TrackSpec("sitar", "Sitar (22-Shruti Raga)", "sitar", warm_lowpass_hz=3800.0, gain=0.88),
-            TrackSpec("bansuri", "Bansuri (Bamboo Flute)", "shakuhachi", warm_lowpass_hz=3600.0, gain=0.86),
+            TrackSpec("bansuri", "Bansuri (Velvet Flute LP)", "flute", warm_lowpass_hz=2400.0, gain=0.82),
             TrackSpec("flute", "Concert Flute", "flute", warm_lowpass_hz=6800.0, gain=0.86),
-            TrackSpec("english_horn", "English Horn", "english_horn", gain=0.88),
+            TrackSpec("english_horn", "English Horn", "english_horn", warm_lowpass_hz=2400.0, gain=0.76),
             TrackSpec("french_horn", "French Horn", "french_horn", gain=0.78),
             TrackSpec("trombone", "Warm Brass Swells", "trombone", warm_lowpass_hz=2600.0, gain=0.68),
             TrackSpec("celesta", "Celesta (Rain & Dew)", "celesta", gain=0.76),
             TrackSpec("harp", "Orchestral Harp (53-EDO)", "harp", gain=0.86),
             TrackSpec("piano", "Concert Grand Piano", "piano", gain=0.84),
-            TrackSpec("violin", "Solo Violin", "violin", gain=0.86),
+            TrackSpec("violin", "Solo Violin", "violin", warm_lowpass_hz=3600.0, gain=0.82),
             TrackSpec("viola", "Solo Viola", "viola", gain=0.88),
             TrackSpec("cello", "Solo Cello", "cello", gain=0.92),
             TrackSpec("contrabass", "Contrabass (Storm & Monsoon Depth)", "contrabass", gain=0.84),
@@ -771,12 +771,9 @@ def compose_shodoritu(variant: Optional[str] = None) -> Tuple[ScoreBuilder, Dict
     sb.add_span(52.0, 72.0, F, "min9", "I.Grishmo_KalboishakhiVortex_Fm9", pedal_pc=C)
     sb.add_span(72.0, 92.0, C, "sus2", "I.Grishmo_AfterStormCalm", pedal_pc=G)
 
-    # Warm dusk opening (keeps octave 4 open around Bansuri so ~10s has zero minor-second rub!)
+    # Warm dusk opening & smooth pre-storm transition (no ~10s or ~0:27 rubs)
     _add_ambient_pad(sb, 0.0, 24.0, [pitch(C, 3), pitch(G, 3)], 0.34, swell="cresc")
-    if smooth:
-        _add_ambient_pad(sb, 24.0, 36.0, [pitch(C, 3), pitch(G, 3)], 0.36, swell="arch")
-    else:
-        _add_ambient_pad(sb, 24.0, 36.0, [pitch(C, 3), pitch(G, 3), pitch(E, 4)], 0.40, swell="arch")
+    _add_ambient_pad(sb, 24.0, 36.0, [pitch(C, 3), pitch(G, 3)], 0.36, swell="arch")
     _add_ambient_pad(sb, 36.0, 52.0, [pitch(AB, 2), pitch(C, 3), pitch(EB, 4)], 0.48, swell="cresc")
     _add_ambient_pad(sb, 52.0, 72.0, [pitch(F, 3), pitch(C, 4), pitch(AB, 4)], 0.50, swell="dim")
     _add_ambient_pad(sb, 72.0, 92.0, [pitch(C, 3), pitch(G, 3), pitch(D, 4)], 0.38, swell="dim")
@@ -784,44 +781,23 @@ def compose_shodoritu(variant: Optional[str] = None) -> Tuple[ScoreBuilder, Dict
     _add_ektara_breath(sb, 0.0, 34.0, vel=0.40, step_len=4.0)
     _add_ektara_breath(sb, 76.0, 92.0, vel=0.38, step_len=4.0)
 
-    # Serene late-afternoon Bansuri & Sitar opening (~10s smooth & luminous, no harsh Db4 over C4)
-    bansuri_grishmo_24_36 = (
-        [
-            (25.0, 3.2, pitch(G, 4), 0.48),
-            (28.5, 2.8, pitch(F, 4), 0.46),
-            (31.6, 3.4, pitch(E, 4), 0.44),
-        ]
-        if smooth
-        else [
-            (25.0, 3.5, pitch(G, 4), 0.56),
-            (29.0, 4.0, pitch(AB, 4), 0.58),
-        ]
-    )
+    # Serene late-afternoon Bansuri & Sitar opening
     sb.phrase("bansuri", [
         (3.5, 4.8, pitch(E, 4), 0.48),
         (9.0, 4.2, pitch(G, 4), 0.48),
         (14.0, 5.2, pitch(E, 4), 0.45),
         (19.8, 3.8, pitch(C, 4), 0.42),
-        *bansuri_grishmo_24_36,
+        (25.0, 3.2, pitch(G, 4), 0.48),
+        (28.5, 2.8, pitch(F, 4), 0.46),
+        (31.6, 3.4, pitch(E, 4), 0.44),
     ], vibrato=0.32)
-    sitar_grishmo_24_36 = (
-        [
-            (24.5, 2.5, pitch(E, 4), 0.56),
-            (27.5, 2.2, pitch(F, 4), 0.52),
-            (30.0, 3.0, pitch(E, 4), 0.50),
-        ]
-        if smooth
-        else [
-            (24.5, 2.5, pitch(E, 4), 0.62),
-            (27.5, 2.2, pitch(DB, 5), 0.56),
-            (30.0, 3.0, pitch(C, 5), 0.58),
-        ]
-    )
     sb.phrase("sitar", [
         (16.0, 1.8, pitch(C, 4), 0.58),
         (18.0, 1.8, pitch(E, 4), 0.62),
         (20.2, 2.2, pitch(G, 4), 0.64),
-        *sitar_grishmo_24_36,
+        (24.5, 2.5, pitch(E, 4), 0.56),
+        (27.5, 2.2, pitch(F, 4), 0.52),
+        (30.0, 3.0, pitch(E, 4), 0.50),
         (78.0, 2.5, pitch(G, 4), 0.58),
         (81.0, 3.5, pitch(D, 4), 0.54),
     ])
@@ -873,7 +849,8 @@ def compose_shodoritu(variant: Optional[str] = None) -> Tuple[ScoreBuilder, Dict
     sb.add_span(132.0, 152.0, AB - 1, "maj7", "II.Borsha_CommaDrop_Ab", pedal_pc=C - 1)
     sb.add_span(152.0, 172.0, C, "minadd9", "II.Borsha_RainClearing_Cm9", pedal_pc=G)
 
-    sb.pedal("piano", 94.0, 62.0)
+    for p_b, p_d in ((92.0, 19.6), (112.0, 19.6), (132.0, 19.6), (152.0, 17.5)):
+        sb.pedal("piano", p_b, p_d)
     _add_ambient_pad(sb, 92.0, 112.0, [pitch(C, 3), pitch(G, 3), pitch(F, 4)], 0.44, swell="arch")
     _add_ambient_pad(sb, 112.0, 132.0, [pitch(F, 3), pitch(C, 4), pitch(AB, 4)], 0.52, swell="arch")
     _add_ambient_pad(sb, 132.0, 152.0, [pitch(AB, 2, -1), pitch(EB, 3, -1), pitch(G, 4, -1)], 0.48, swell="arch")
@@ -926,7 +903,10 @@ def compose_shodoritu(variant: Optional[str] = None) -> Tuple[ScoreBuilder, Dict
     sb.add_span(216.0, 234.0, G + 1, "maj9", "III.Shorot_SkyRadiance_Gmaj9", pedal_pc=G + 1)
     sb.add_span(234.0, 252.0, C, "add9", "III.Shorot_CalmGlow", pedal_pc=C)
 
-    sb.pedal("piano", 172.0, 78.0)
+    if smooth:
+        sb.add_section(232.0, "★ Check 2:50 (Piano Pedal & Violin Fix)")
+    for p_b, p_d in ((172.0, 23.6), (196.0, 19.6), (216.0, 17.6), (234.0, 17.4)):
+        sb.pedal("piano", p_b, p_d)
     _add_ambient_pad(sb, 172.0, 196.0, [pitch(C, 3), pitch(G, 3), pitch(E, 4)], 0.42, swell="cresc")
     _add_ambient_pad(sb, 196.0, 216.0, [pitch(D, 3, +1), pitch(A, 3, +1), pitch(FS, 4, +1)], 0.48, swell="arch")
     _add_ambient_pad(sb, 216.0, 234.0, [pitch(G, 3, +1), pitch(D, 4, +1), pitch(B, 4, +1)], 0.44, swell="dim")
@@ -955,8 +935,8 @@ def compose_shodoritu(variant: Optional[str] = None) -> Tuple[ScoreBuilder, Dict
         (198.0, 4.0, pitch(FS, 5, +1), 0.72),
         (202.5, 3.5, pitch(A, 5, +1), 0.76),
         (206.5, 5.5, pitch(D, 5, +1), 0.68),
-        (234.5, 5.0, pitch(E, 5), 0.64),
-        (240.0, 6.0, pitch(G, 5), 0.60),
+        (234.5, 5.0, pitch(E, 5), 0.52),
+        (240.0, 6.0, pitch(G, 5), 0.48),
     ], vibrato=0.38)
 
     # =========================================================================
@@ -976,7 +956,7 @@ def compose_shodoritu(variant: Optional[str] = None) -> Tuple[ScoreBuilder, Dict
     _add_ambient_pad(sb, 300.0, 320.0, [pitch(G, 3), pitch(C, 4), pitch(D, 4)], 0.44, swell="arch")
     _add_ambient_pad(sb, 320.0, 340.0, [pitch(C, 3), pitch(G, 3), pitch(D, 4)], 0.40, swell="dim")
 
-    _add_ektara_breath(sb, 252.0, 340.0, vel=0.40 if smooth else 0.52, step_len=2.0)
+    _add_ektara_breath(sb, 252.0, 340.0, vel=0.40, step_len=2.0)
     _add_dotara_sway(sb, 252.0, 332.0, vel=0.58, pattern="harvest")
 
     for bp in range(256, 328, 2):
@@ -987,7 +967,7 @@ def compose_shodoritu(variant: Optional[str] = None) -> Tuple[ScoreBuilder, Dict
     sb.chord("french_horn", 276.0, 11.0, [pitch(F, 3), pitch(C, 4), pitch(A, 4)], 0.52, swell="arch")
     sb.chord("french_horn", 300.0, 12.0, [pitch(G, 3), pitch(D, 4), pitch(C, 5)], 0.46, swell="dim")
 
-    eh_scale = 0.80 if smooth else 1.0
+    eh_scale = 0.80
     sb.phrase("english_horn", [
         (256.0, 3.0, pitch(E, 4, +1), round(0.68 * eh_scale, 3)),
         (259.5, 2.5, pitch(BB_HARM, 4, +1), round(0.72 * eh_scale, 3)),
@@ -1018,14 +998,7 @@ def compose_shodoritu(variant: Optional[str] = None) -> Tuple[ScoreBuilder, Dict
         sb.add_section(380.0, "★ Check 3: Sheet Ending (4:51 Bansuri Fix)")
     _add_ambient_pad(sb, 340.0, 364.0, [pitch(C, 3), pitch(G, 3), pitch(EB, 4)], 0.38, swell="dim")
     _add_ambient_pad(sb, 364.0, 384.0, [pitch(AB, 2, -1), pitch(EB, 3, -1), pitch(C, 4, -1)], 0.36, swell="arch")
-    _add_ambient_pad(
-        sb,
-        384.0,
-        400.0,
-        [pitch(C, 3), pitch(G, 3)] if smooth else [pitch(C, 3), pitch(G, 3), pitch(C, 4)],
-        0.34,
-        swell="cresc",
-    )
+    _add_ambient_pad(sb, 384.0, 400.0, [pitch(C, 3), pitch(G, 3)], 0.34, swell="cresc")
 
     for bw in range(342, 398, 4):
         st_top = pitch(G, 5) if bw < 364 else (pitch(EB, 5, -1) if bw < 384 else pitch(G, 5))
@@ -1042,21 +1015,11 @@ def compose_shodoritu(variant: Optional[str] = None) -> Tuple[ScoreBuilder, Dict
         (370.5, 4.5, pitch(EB, 4, -1), 0.60),
         (376.0, 6.0, pitch(AB, 3, -1), 0.54),
     ], vibrato=0.32)
-    sb.phrase(
-        "bansuri",
-        [
-            (384.0, 4.8, pitch(G, 4), 0.48),
-            (389.5, 4.5, pitch(D, 4), 0.44),
-            (394.5, 5.0, pitch(C, 4), 0.40),
-        ]
-        if smooth
-        else [
-            (384.0, 5.0, pitch(G, 4), 0.54),
-            (389.5, 4.5, pitch(DB, 4), 0.48),
-            (394.5, 5.0, pitch(C, 4), 0.44),
-        ],
-        vibrato=0.30,
-    )
+    sb.phrase("bansuri", [
+        (384.0, 4.8, pitch(G, 4), 0.48),
+        (389.5, 4.5, pitch(D, 4), 0.44),
+        (394.5, 5.0, pitch(C, 4), 0.40),
+    ], vibrato=0.30)
 
     # =========================================================================
     # VI. BOSHONTO (বসন্ত — Spring, Beats 400.0 .. 476.0, Basant Bloom -> Sa Loop k=0)
@@ -1075,7 +1038,8 @@ def compose_shodoritu(variant: Optional[str] = None) -> Tuple[ScoreBuilder, Dict
     _add_ektara_breath(sb, 456.0, 476.0, vel=0.40, step_len=4.0)
     _add_dotara_sway(sb, 408.0, 460.0, vel=0.52, pattern="harvest")
 
-    sb.pedal("piano", 400.0, 68.0)
+    for p_b, p_d in ((400.0, 19.6), (420.0, 19.6), (440.0, 19.6), (460.0, 14.5)):
+        sb.pedal("piano", p_b, p_d)
     for bp in range(408, 460, 8):
         sp_cur = _span_at(sb, float(bp))
         sb.chord("piano", float(bp), 7.2, sp_cur.voicing(3), 0.50, roll=0.14)

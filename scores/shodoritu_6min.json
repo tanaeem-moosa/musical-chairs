@@ -134,7 +134,7 @@
       "id": "ektara",
       "name": "Ektara (Gourd Drone & Meend)",
       "instrument": "ektara",
-      "gain": 0.92,
+      "gain": 0.8,
       "notes": [
         {
           "beat": 0.0,
@@ -224,286 +224,286 @@
           "beat": 252.0,
           "dur": 1.84,
           "step": -52,
-          "vel": 0.478
+          "vel": 0.368
         },
         {
           "beat": 254.0,
           "dur": 1.84,
           "step": 1,
-          "vel": 0.511
+          "vel": 0.393
         },
         {
           "beat": 256.0,
           "dur": 1.84,
           "step": -52,
-          "vel": 0.519,
+          "vel": 0.399,
           "meend_cents": 18.0
         },
         {
           "beat": 258.0,
           "dur": 1.84,
           "step": 1,
-          "vel": 0.496,
+          "vel": 0.382,
           "meend_cents": -14.0
         },
         {
           "beat": 260.0,
           "dur": 1.84,
           "step": -52,
-          "vel": 0.46
+          "vel": 0.354
         },
         {
           "beat": 262.0,
           "dur": 1.84,
           "step": 1,
-          "vel": 0.438
+          "vel": 0.337
         },
         {
           "beat": 264.0,
           "dur": 1.84,
           "step": -52,
-          "vel": 0.446,
+          "vel": 0.343,
           "meend_cents": 18.0
         },
         {
           "beat": 266.0,
           "dur": 1.84,
           "step": 1,
-          "vel": 0.479,
+          "vel": 0.369,
           "meend_cents": -14.0
         },
         {
           "beat": 268.0,
           "dur": 1.84,
           "step": -52,
-          "vel": 0.511
+          "vel": 0.393
         },
         {
           "beat": 270.0,
           "dur": 1.84,
           "step": 1,
-          "vel": 0.519
+          "vel": 0.399
         },
         {
           "beat": 272.0,
           "dur": 1.84,
           "step": -52,
-          "vel": 0.496,
+          "vel": 0.381,
           "meend_cents": 18.0
         },
         {
           "beat": 274.0,
           "dur": 1.84,
           "step": 1,
-          "vel": 0.459,
+          "vel": 0.353,
           "meend_cents": -14.0
         },
         {
           "beat": 276.0,
           "dur": 1.84,
           "step": -53,
-          "vel": 0.438
+          "vel": 0.337
         },
         {
           "beat": 278.0,
           "dur": 1.84,
           "step": 0,
-          "vel": 0.447
+          "vel": 0.344
         },
         {
           "beat": 280.0,
           "dur": 1.84,
           "step": -53,
-          "vel": 0.48,
+          "vel": 0.369,
           "meend_cents": 18.0
         },
         {
           "beat": 282.0,
           "dur": 1.84,
           "step": 0,
-          "vel": 0.512,
+          "vel": 0.394,
           "meend_cents": -14.0
         },
         {
           "beat": 284.0,
           "dur": 1.84,
           "step": -53,
-          "vel": 0.519
+          "vel": 0.399
         },
         {
           "beat": 286.0,
           "dur": 1.84,
           "step": 0,
-          "vel": 0.495
+          "vel": 0.381
         },
         {
           "beat": 288.0,
           "dur": 1.84,
           "step": -53,
-          "vel": 0.459,
+          "vel": 0.353,
           "meend_cents": 18.0
         },
         {
           "beat": 290.0,
           "dur": 1.84,
           "step": 0,
-          "vel": 0.437,
+          "vel": 0.337,
           "meend_cents": -14.0
         },
         {
           "beat": 292.0,
           "dur": 1.84,
           "step": -53,
-          "vel": 0.447
+          "vel": 0.344
         },
         {
           "beat": 294.0,
           "dur": 1.84,
           "step": 0,
-          "vel": 0.48
+          "vel": 0.37
         },
         {
           "beat": 296.0,
           "dur": 1.84,
           "step": -53,
-          "vel": 0.512,
+          "vel": 0.394,
           "meend_cents": 18.0
         },
         {
           "beat": 298.0,
           "dur": 1.84,
           "step": 0,
-          "vel": 0.518,
+          "vel": 0.399,
           "meend_cents": -14.0
         },
         {
           "beat": 300.0,
           "dur": 1.84,
           "step": -53,
-          "vel": 0.494
+          "vel": 0.38
         },
         {
           "beat": 302.0,
           "dur": 1.84,
           "step": -22,
-          "vel": 0.458
+          "vel": 0.352
         },
         {
           "beat": 304.0,
           "dur": 1.84,
           "step": -53,
-          "vel": 0.437,
+          "vel": 0.336,
           "meend_cents": 18.0
         },
         {
           "beat": 306.0,
           "dur": 1.84,
           "step": -22,
-          "vel": 0.448,
+          "vel": 0.344,
           "meend_cents": -14.0
         },
         {
           "beat": 308.0,
           "dur": 1.84,
           "step": -53,
-          "vel": 0.481
+          "vel": 0.37
         },
         {
           "beat": 310.0,
           "dur": 1.84,
           "step": -22,
-          "vel": 0.513
+          "vel": 0.394
         },
         {
           "beat": 312.0,
           "dur": 1.84,
           "step": -53,
-          "vel": 0.518,
+          "vel": 0.399,
           "meend_cents": 18.0
         },
         {
           "beat": 314.0,
           "dur": 1.84,
           "step": -22,
-          "vel": 0.494,
+          "vel": 0.38,
           "meend_cents": -14.0
         },
         {
           "beat": 316.0,
           "dur": 1.84,
           "step": -53,
-          "vel": 0.458
+          "vel": 0.352
         },
         {
           "beat": 318.0,
           "dur": 1.84,
           "step": -22,
-          "vel": 0.437
+          "vel": 0.336
         },
         {
           "beat": 320.0,
           "dur": 1.84,
           "step": -53,
-          "vel": 0.448,
+          "vel": 0.345,
           "meend_cents": 18.0
         },
         {
           "beat": 322.0,
           "dur": 1.84,
           "step": -22,
-          "vel": 0.482,
+          "vel": 0.371,
           "meend_cents": -14.0
         },
         {
           "beat": 324.0,
           "dur": 1.84,
           "step": -53,
-          "vel": 0.513
+          "vel": 0.395
         },
         {
           "beat": 326.0,
           "dur": 1.84,
           "step": -22,
-          "vel": 0.518
+          "vel": 0.398
         },
         {
           "beat": 328.0,
           "dur": 1.84,
           "step": -53,
-          "vel": 0.493,
+          "vel": 0.379,
           "meend_cents": 18.0
         },
         {
           "beat": 330.0,
           "dur": 1.84,
           "step": -22,
-          "vel": 0.457,
+          "vel": 0.351,
           "meend_cents": -14.0
         },
         {
           "beat": 332.0,
           "dur": 1.84,
           "step": -53,
-          "vel": 0.437
+          "vel": 0.336
         },
         {
           "beat": 334.0,
           "dur": 1.84,
           "step": -22,
-          "vel": 0.449
+          "vel": 0.345
         },
         {
           "beat": 336.0,
           "dur": 1.84,
           "step": -53,
-          "vel": 0.483,
+          "vel": 0.371,
           "meend_cents": 18.0
         },
         {
           "beat": 338.0,
           "dur": 1.84,
           "step": -22,
-          "vel": 0.513,
+          "vel": 0.395,
           "meend_cents": -14.0
         },
         {
@@ -538,7 +538,8 @@
           "step": -53,
           "vel": 0.354
         }
-      ]
+      ],
+      "warm_lowpass_hz": 2200.0
     },
     {
       "id": "dotara",
@@ -1711,19 +1712,19 @@
           "beat": 24.5,
           "dur": 2.5,
           "step": 17,
-          "vel": 0.62
+          "vel": 0.56
         },
         {
           "beat": 27.5,
           "dur": 2.2,
-          "step": 58,
-          "vel": 0.56
+          "step": 22,
+          "vel": 0.52
         },
         {
           "beat": 30.0,
           "dur": 3.0,
-          "step": 53,
-          "vel": 0.58
+          "step": 17,
+          "vel": 0.5
         },
         {
           "beat": 78.0,
@@ -1844,9 +1845,9 @@
     },
     {
       "id": "bansuri",
-      "name": "Bansuri (Bamboo Flute)",
-      "instrument": "shakuhachi",
-      "gain": 0.86,
+      "name": "Bansuri (Velvet Flute LP)",
+      "instrument": "flute",
+      "gain": 0.82,
       "notes": [
         {
           "beat": 3.5,
@@ -1882,17 +1883,25 @@
         },
         {
           "beat": 25.0,
-          "dur": 3.5,
+          "dur": 3.2,
           "step": 31,
-          "vel": 0.56,
+          "vel": 0.48,
           "breath_swell": true,
           "vibrato": 0.32
         },
         {
-          "beat": 29.0,
-          "dur": 4.0,
-          "step": 36,
-          "vel": 0.58,
+          "beat": 28.5,
+          "dur": 2.8,
+          "step": 22,
+          "vel": 0.46,
+          "breath_swell": true,
+          "vibrato": 0.32
+        },
+        {
+          "beat": 31.6,
+          "dur": 3.4,
+          "step": 17,
+          "vel": 0.44,
           "breath_swell": true,
           "vibrato": 0.32
         },
@@ -1930,17 +1939,17 @@
         },
         {
           "beat": 384.0,
-          "dur": 5.0,
+          "dur": 4.8,
           "step": 31,
-          "vel": 0.54,
+          "vel": 0.48,
           "breath_swell": true,
           "vibrato": 0.3
         },
         {
           "beat": 389.5,
           "dur": 4.5,
-          "step": 5,
-          "vel": 0.48,
+          "step": 9,
+          "vel": 0.44,
           "breath_swell": true,
           "vibrato": 0.3
         },
@@ -1948,12 +1957,12 @@
           "beat": 394.5,
           "dur": 5.0,
           "step": 0,
-          "vel": 0.44,
+          "vel": 0.4,
           "breath_swell": true,
           "vibrato": 0.3
         }
       ],
-      "warm_lowpass_hz": 3600.0
+      "warm_lowpass_hz": 2400.0
     },
     {
       "id": "flute",
@@ -2272,13 +2281,13 @@
       "id": "english_horn",
       "name": "English Horn",
       "instrument": "english_horn",
-      "gain": 0.88,
+      "gain": 0.76,
       "notes": [
         {
           "beat": 256.0,
           "dur": 3.0,
           "step": 18,
-          "vel": 0.68,
+          "vel": 0.544,
           "breath_swell": true,
           "vibrato": 0.35
         },
@@ -2286,7 +2295,7 @@
           "beat": 259.5,
           "dur": 2.5,
           "step": 44,
-          "vel": 0.72,
+          "vel": 0.576,
           "breath_swell": true,
           "vibrato": 0.35
         },
@@ -2294,7 +2303,7 @@
           "beat": 262.5,
           "dur": 3.5,
           "step": 40,
-          "vel": 0.7,
+          "vel": 0.56,
           "breath_swell": true,
           "vibrato": 0.35
         },
@@ -2302,7 +2311,7 @@
           "beat": 266.5,
           "dur": 4.5,
           "step": 32,
-          "vel": 0.66,
+          "vel": 0.528,
           "breath_swell": true,
           "vibrato": 0.35
         },
@@ -2310,7 +2319,7 @@
           "beat": 280.0,
           "dur": 3.5,
           "step": 39,
-          "vel": 0.74,
+          "vel": 0.592,
           "breath_swell": true,
           "vibrato": 0.35
         },
@@ -2318,7 +2327,7 @@
           "beat": 284.0,
           "dur": 3.0,
           "step": 31,
-          "vel": 0.68,
+          "vel": 0.544,
           "breath_swell": true,
           "vibrato": 0.35
         },
@@ -2326,7 +2335,7 @@
           "beat": 287.5,
           "dur": 4.5,
           "step": 22,
-          "vel": 0.64,
+          "vel": 0.512,
           "breath_swell": true,
           "vibrato": 0.35
         },
@@ -2334,7 +2343,7 @@
           "beat": 306.0,
           "dur": 5.0,
           "step": 9,
-          "vel": 0.62,
+          "vel": 0.496,
           "breath_swell": true,
           "vibrato": 0.35
         },
@@ -2342,7 +2351,7 @@
           "beat": 312.0,
           "dur": 6.0,
           "step": 0,
-          "vel": 0.56,
+          "vel": 0.448,
           "breath_swell": true,
           "vibrato": 0.35
         },
@@ -2370,7 +2379,8 @@
           "breath_swell": true,
           "vibrato": 0.32
         }
-      ]
+      ],
+      "warm_lowpass_hz": 2400.0
     },
     {
       "id": "french_horn",
@@ -6284,16 +6294,52 @@
       ],
       "pedals": [
         {
-          "beat": 94.0,
-          "dur": 62.0
+          "beat": 92.0,
+          "dur": 19.6
+        },
+        {
+          "beat": 112.0,
+          "dur": 19.6
+        },
+        {
+          "beat": 132.0,
+          "dur": 19.6
+        },
+        {
+          "beat": 152.0,
+          "dur": 17.5
         },
         {
           "beat": 172.0,
-          "dur": 78.0
+          "dur": 23.6
+        },
+        {
+          "beat": 196.0,
+          "dur": 19.6
+        },
+        {
+          "beat": 216.0,
+          "dur": 17.6
+        },
+        {
+          "beat": 234.0,
+          "dur": 17.4
         },
         {
           "beat": 400.0,
-          "dur": 68.0
+          "dur": 19.6
+        },
+        {
+          "beat": 420.0,
+          "dur": 19.6
+        },
+        {
+          "beat": 440.0,
+          "dur": 19.6
+        },
+        {
+          "beat": 460.0,
+          "dur": 14.5
         }
       ]
     },
@@ -6301,7 +6347,7 @@
       "id": "violin",
       "name": "Solo Violin",
       "instrument": "violin",
-      "gain": 0.86,
+      "gain": 0.82,
       "notes": [
         {
           "beat": 36.0,
@@ -6685,14 +6731,14 @@
           "beat": 234.5,
           "dur": 5.0,
           "step": 70,
-          "vel": 0.64,
+          "vel": 0.52,
           "vibrato": 0.38
         },
         {
           "beat": 240.0,
           "dur": 6.0,
           "step": 84,
-          "vel": 0.6,
+          "vel": 0.48,
           "vibrato": 0.38
         },
         {
@@ -6730,7 +6776,8 @@
           "vel": 0.36,
           "vibrato": 0.36
         }
-      ]
+      ],
+      "warm_lowpass_hz": 3600.0
     },
     {
       "id": "viola",
@@ -7354,21 +7401,14 @@
           "beat": 24.0,
           "dur": 11.92,
           "step": -53,
-          "vel": 0.4,
+          "vel": 0.36,
           "swell": "arch"
         },
         {
           "beat": 24.0,
           "dur": 11.92,
           "step": -22,
-          "vel": 0.4,
-          "swell": "arch"
-        },
-        {
-          "beat": 24.0,
-          "dur": 11.92,
-          "step": 17,
-          "vel": 0.4,
+          "vel": 0.36,
           "swell": "arch"
         },
         {
@@ -7739,13 +7779,6 @@
           "beat": 384.0,
           "dur": 15.92,
           "step": -22,
-          "vel": 0.34,
-          "swell": "cresc"
-        },
-        {
-          "beat": 384.0,
-          "dur": 15.92,
-          "step": 0,
           "vel": 0.34,
           "swell": "cresc"
         },

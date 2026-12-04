@@ -121,6 +121,10 @@
       "title": "III. Shorot (শরৎ) — Clear Autumn Skies & Bhatiali"
     },
     {
+      "beat": 232.0,
+      "title": "★ Check 2:50 (Piano Pedal & Violin Fix)"
+    },
+    {
       "beat": 252.0,
       "title": "★ Check 2: IV. Hemonto (3:03 Woodwind & Ektara)"
     },
@@ -6302,16 +6306,52 @@
       ],
       "pedals": [
         {
-          "beat": 94.0,
-          "dur": 62.0
+          "beat": 92.0,
+          "dur": 19.6
+        },
+        {
+          "beat": 112.0,
+          "dur": 19.6
+        },
+        {
+          "beat": 132.0,
+          "dur": 19.6
+        },
+        {
+          "beat": 152.0,
+          "dur": 17.5
         },
         {
           "beat": 172.0,
-          "dur": 78.0
+          "dur": 23.6
+        },
+        {
+          "beat": 196.0,
+          "dur": 19.6
+        },
+        {
+          "beat": 216.0,
+          "dur": 17.6
+        },
+        {
+          "beat": 234.0,
+          "dur": 17.4
         },
         {
           "beat": 400.0,
-          "dur": 68.0
+          "dur": 19.6
+        },
+        {
+          "beat": 420.0,
+          "dur": 19.6
+        },
+        {
+          "beat": 440.0,
+          "dur": 19.6
+        },
+        {
+          "beat": 460.0,
+          "dur": 14.5
         }
       ]
     },
@@ -6319,7 +6359,7 @@
       "id": "violin",
       "name": "Solo Violin",
       "instrument": "violin",
-      "gain": 0.86,
+      "gain": 0.82,
       "notes": [
         {
           "beat": 36.0,
@@ -6703,14 +6743,14 @@
           "beat": 234.5,
           "dur": 5.0,
           "step": 70,
-          "vel": 0.64,
+          "vel": 0.52,
           "vibrato": 0.38
         },
         {
           "beat": 240.0,
           "dur": 6.0,
           "step": 84,
-          "vel": 0.6,
+          "vel": 0.48,
           "vibrato": 0.38
         },
         {
@@ -6748,7 +6788,8 @@
           "vel": 0.36,
           "vibrato": 0.36
         }
-      ]
+      ],
+      "warm_lowpass_hz": 3600.0
     },
     {
       "id": "viola",
