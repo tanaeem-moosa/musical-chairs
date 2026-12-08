@@ -21,3 +21,4 @@
 .DS_Store
 __pycache__/
 *.pyc
+forma_assets/out/*_quad.png

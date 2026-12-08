@@ -1,0 +1,38 @@
+# Carved Bengali Pierced Terracotta & Brass Lantern (~0.48 m tall, base at Z=0.0)
+# Materials: TerracottaCarved (body/cap), BrassTrim (rings/finial), LanternCore (inner glowing core)
+
+_base = revolve([
+  (0.000, 0.000), (0.118, 0.000), (0.118, 0.025),
+  (0.102, 0.042), (0.102, 0.062), (0.088, 0.080),
+  (0.095, 0.104), (0.000, 0.104)
+], segs=8)
+
+_drum_raw = pipe(0.096, 0.074, 0.240, segs=8, z0=0.100)
+
+def mk_arch_cut(deg) = extrude2d([
+  (-0.024, 0.122), (0.024, 0.122), (0.024, 0.245),
+  (0.016, 0.282), (0.000, 0.308), (-0.016, 0.282), (-0.024, 0.245)
+], 0.045, 0.130) | rot(90, 0, 0) | rot(0, 0, deg)
+
+_cuts = mk_arch_cut(22.5) | add(mk_arch_cut(67.5)) | add(mk_arch_cut(112.5)) | add(mk_arch_cut(157.5)) | add(mk_arch_cut(202.5)) | add(mk_arch_cut(247.5)) | add(mk_arch_cut(292.5)) | add(mk_arch_cut(337.5))
+
+_drum = _drum_raw | cut(_cuts)
+
+_lotus_cap = revolve([
+  (0.000, 0.336), (0.104, 0.336), (0.128, 0.355), (0.124, 0.370),
+  (0.095, 0.388), (0.068, 0.410), (0.048, 0.430), (0.000, 0.430)
+], segs=8)
+
+lantern_body = _base | add(_drum) | add(_lotus_cap) | mat("TerracottaCarved", color=(0.72, 0.32, 0.18), roughness=0.68) | smooth(angle=35)
+
+lantern_brass_low = pipe(0.104, 0.096, 0.016, segs=8, z0=0.100) | mat("BrassTrim", color=(0.86, 0.66, 0.24), metallic=0.88, roughness=0.26) | smooth(angle=35)
+lantern_brass_high = pipe(0.104, 0.096, 0.016, segs=8, z0=0.320) | mat("BrassTrim", color=(0.86, 0.66, 0.24), metallic=0.88, roughness=0.26) | smooth(angle=35)
+lantern_finial = revolve([
+  (0.000, 0.430), (0.042, 0.430), (0.045, 0.440),
+  (0.024, 0.450), (0.032, 0.460), (0.010, 0.472), (0.000, 0.482)
+], segs=16) | mat("BrassTrim", color=(0.86, 0.66, 0.24), metallic=0.88, roughness=0.26) | smooth(angle=35)
+
+lantern_core = revolve([
+  (0.000, 0.104), (0.046, 0.104), (0.056, 0.145), (0.058, 0.215),
+  (0.048, 0.285), (0.030, 0.320), (0.000, 0.320)
+], segs=20) | mat("LanternCore", color=(1.0, 0.78, 0.34), emissive=(1.0, 0.74, 0.28), emissive_strength=2.5, roughness=0.25) | smooth(angle=35)

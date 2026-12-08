@@ -159,6 +159,72 @@ RIEMANN_SECTION_NOTES: dict[str, dict[str, Any]] = {
     },
 }
 
+SHODORITU_SECTION_NOTES: dict[str, dict[str, Any]] = {
+    "grishmo": {
+        "crest": "I. GRISHMO (গ্রীষ্ম)",
+        "comma": "Raga Bhairav • Kalboishakhi",
+        "scroll": (
+            "Scorching summer dusk shatters into a swirling Kalboishakhi nor'wester over the Padma — "
+            "22-shruti Sitar, Ektara drone, Bansuri & storm brass ignite across 53-EDO microtones."
+        ),
+        "guide": "Stage: Terracotta River Ghat  •  Storm-whipped Bengal palms & lightning  •  Sitar, Ektara & Astrolabe (right)",
+    },
+    "borsha": {
+        "crest": "II. BORSHA (বর্ষা)",
+        "comma": "Megh Malhar • Monsoon Rain",
+        "scroll": (
+            "Silver monsoon downpour sweeps across glistening terracotta arches as Megh Malhar longing "
+            "rings through singing Cello, Sitar, Celesta raindrops, Harp & distant thunder."
+        ),
+        "guide": "Stage: Rain-slick courtyard & puddle ripples  •  Warm brass prodip lamps shelter Cello, Sitar & Celesta",
+    },
+    "shorot": {
+        "crest": "III. SHOROT (শরৎ)",
+        "comma": "Raga Yaman • Bhatiali River",
+        "scroll": (
+            "Crisp azure autumn skies crown feathery white Kashful reeds swaying beside a drifting "
+            "Bhatiali boat — luminous Harp, Velvet Flute & Bengal Dotara shimmer over turquoise water."
+        ),
+        "guide": "Stage: Sunlit Kashful riverbank & Bhatiali boat  •  Harp, Velvet Flute & Dotara trace Raga Yaman",
+    },
+    "hemonto": {
+        "crest": "IV. HEMONTO (হেমন্ত)",
+        "comma": "Raga Khamaj • Baul Harvest",
+        "scroll": (
+            "Honeyed golden-hour sunset gilds ripe swaying paddy fields as wandering Baul spirit awakens "
+            "gourd Ektara & 4-string Dotara alongside warm English Horn & French Horn."
+        ),
+        "guide": "Stage: Golden harvest paddy & glowing terracotta lanterns  •  Baul Ektara, Dotara, English Horn & French Horn",
+    },
+    "sheet": {
+        "crest": "V. SHEET (শীত)",
+        "comma": "Raga Bhairavi • Winter Mist",
+        "scroll": (
+            "Silver-blue winter dawn mist drifts over a mirror-still river beneath frost-kissed stone "
+            "lanterns — meditative Cello, crystalline Celesta & Harp float through Raga Bhairavi."
+        ),
+        "guide": "Stage: Silver river mist & frost-dew motes  •  Cello, Celesta & Harp softly lit in frosted colonnade",
+    },
+    "boshonto": {
+        "crest": "VI. BOSHONTO (বসন্ত)",
+        "comma": "Raga Basant • Eternal Return",
+        "scroll": (
+            "Rose-gold spring sunrise bursts through crimson Krishnachura arches in swirling petal "
+            "sunbeams — Sitar, Velvet Flute, Violin & Bosanquet Piano complete the cycle back to Sa."
+        ),
+        "guide": "Stage: Crimson Krishnachura arches & swirling petals  •  Sitar, Velvet Flute, Violin & Grand Piano",
+    },
+}
+
+_SHODORITU_ROMAN_TO_KEY: dict[str, str] = {
+    "I.": "grishmo",
+    "II.": "borsha",
+    "III.": "shorot",
+    "IV.": "hemonto",
+    "V.": "sheet",
+    "VI.": "boshonto",
+}
+
 TRACK_DISPLAY_NAMES: dict[str, str] = {
     "church_organ": "Pipe Organ",
     "ai_strip": "Herald",
@@ -168,10 +234,15 @@ TRACK_DISPLAY_NAMES: dict[str, str] = {
     "harp": "Harp",
     "viola": "Viola",
     "cello": "Cello",
+    "violin": "Violin",
+    "contrabass": "Contrabass",
+    "slow_strings": "Slow Str.",
     "string_ensemble": "Strings",
     "tremolo_strings": "Tremolo Str.",
     "pizzicato": "Pizzicato",
     "flute": "Flute",
+    "bansuri": "Bansuri",
+    "celesta": "Celesta",
     "clarinet": "Clarinet",
     "english_horn": "Eng. Horn",
     "bassoon": "Bassoon",
@@ -334,12 +405,20 @@ def build_scroll_spec(
         "ai_strip",
         "ai_architect",
         "timpani",
+        "sitar",
+        "ektara",
+        "dotara",
+        "bansuri",
+        "celesta",
         "piano",
         "harp",
         "french_horn",
         "trombone",
         "cello",
         "viola",
+        "violin",
+        "contrabass",
+        "slow_strings",
         "string_ensemble",
         "tremolo_strings",
         "pizzicato",
@@ -347,9 +426,6 @@ def build_scroll_spec(
         "clarinet",
         "english_horn",
         "bassoon",
-        "sitar",
-        "ektara",
-        "dotara",
     ]
     while t_cur < dur_s - 0.05:
         b_abs0 = start_s + t_cur
@@ -358,10 +434,10 @@ def build_scroll_spec(
         ordered = [TRACK_DISPLAY_NAMES.get(tid, tid.title()) for tid in priority_order if tid in active_ids]
         # Collapse full orchestral sub-groups gracefully when huge Tutti plays so it never overflows width
         if len(ordered) > 6:
-            has_strings = any(k in active_ids for k in ("cello", "viola", "string_ensemble", "tremolo_strings"))
-            has_winds = any(k in active_ids for k in ("flute", "clarinet", "english_horn", "bassoon", "french_horn", "trombone"))
+            has_strings = any(k in active_ids for k in ("cello", "viola", "violin", "contrabass", "slow_strings", "string_ensemble", "tremolo_strings"))
+            has_winds = any(k in active_ids for k in ("flute", "bansuri", "clarinet", "english_horn", "bassoon", "french_horn", "trombone"))
             compact: list[str] = []
-            for tid in ("church_organ", "ai_strip", "ai_architect", "timpani", "piano", "harp"):
+            for tid in ("church_organ", "ai_strip", "ai_architect", "timpani", "sitar", "ektara", "dotara", "celesta", "piano", "harp"):
                 if tid in active_ids:
                     compact.append(TRACK_DISPLAY_NAMES[tid])
             if has_winds:
@@ -369,7 +445,7 @@ def build_scroll_spec(
             if has_strings:
                 compact.append("Strings")
             if "pizzicato" in active_ids:
-                compact.append("Guitar/Pizz.")
+                compact.append("Pizzicato")
             ordered = compact
         label = " • ".join(ordered[:6]) if ordered else "Silent Resonance"
         ensemble_buckets.append(
@@ -391,13 +467,110 @@ def build_scroll_spec(
     }
 
 
+def build_shodoritu_scroll_spec(
+    season_key: str,
+    start_s: float,
+    dur_s: float,
+    score_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Build Rolling Program Scroll spec for Shodoritu (Six Seasons of Bangladesh in 53-EDO)."""
+    key = season_key.strip().lower()
+    if key not in SHODORITU_SECTION_NOTES:
+        raise ValueError(f"Unknown Shodoritu season_key {season_key!r}; expected one of {sorted(SHODORITU_SECTION_NOTES)}")
+
+    resolved_score = Path(score_path) if score_path is not None else (Path(__file__).resolve().parents[1] / "scores" / "shodoritu_6min.json")
+    roman_notes = {roman: SHODORITU_SECTION_NOTES[skey] for roman, skey in _SHODORITU_ROMAN_TO_KEY.items()}
+
+    spec = build_scroll_spec(
+        resolved_score,
+        start_s=float(start_s),
+        dur_s=float(dur_s),
+        total_score_dur_s=360.124,
+        custom_notes=roman_notes,
+    )
+
+    # Guarantee season_key's crest/notes appear even if a clip spans near a boundary or custom time window
+    meta = SHODORITU_SECTION_NOTES[key]
+    if not spec.get("sections"):
+        spec["sections"] = [
+            {
+                "rel_start_s": 0.0,
+                "rel_end_s": float(dur_s),
+                "crest": meta["crest"],
+                "telemetry": f"78 BPM  •  53-EDO  •  {meta['comma']}",
+                "scroll": meta["scroll"],
+                "guide": meta["guide"],
+            }
+        ]
+    else:
+        for sec in spec["sections"]:
+            if not sec.get("crest"):
+                sec["crest"] = meta["crest"]
+    return spec
+
+
+def build_shodoritu_full_scroll_spec(
+    score_path: str | Path | None = None,
+    start_s: float = 0.0,
+    dur_s: float = 360.124,
+) -> dict[str, Any]:
+    """Build continuous multi-season Rolling Program Scroll spec across the full 6-minute Shodoritu cycle."""
+    resolved_score = (
+        Path(score_path)
+        if score_path is not None
+        else (Path(__file__).resolve().parents[1] / "scores" / "shodoritu_6min.json")
+    )
+    roman_notes = {roman: SHODORITU_SECTION_NOTES[skey] for roman, skey in _SHODORITU_ROMAN_TO_KEY.items()}
+    return build_scroll_spec(
+        resolved_score,
+        start_s=float(start_s),
+        dur_s=float(dur_s),
+        total_score_dur_s=360.124,
+        custom_notes=roman_notes,
+    )
+
+
+def build_shodoritu_12min_scroll_spec(
+    score_path: str | Path | None = None,
+    cycle_dur_s: float = 360.124,
+) -> dict[str, Any]:
+    """Build seamless 12-minute (720.248s) Rolling Program Scroll spec: Cycle I + Cycle II (Eternal Return)."""
+    c1 = build_shodoritu_full_scroll_spec(score_path=score_path, start_s=0.0, dur_s=cycle_dur_s)
+    total_dur = float(cycle_dur_s) * 2.0
+
+    sections: list[dict[str, Any]] = [dict(s) for s in c1.get("sections", [])]
+    for sec in c1.get("sections", []):
+        s2 = dict(sec)
+        s2["rel_start_s"] = float(sec["rel_start_s"]) + float(cycle_dur_s)
+        s2["rel_end_s"] = float(sec["rel_end_s"]) + float(cycle_dur_s)
+        s2["scroll"] = f"Cycle II — Eternal Return:  {sec['scroll']}"
+        s2["guide"] = f"Cycle II (Eternal Return)  •  {sec['guide']}"
+        sections.append(s2)
+
+    ensembles: list[dict[str, Any]] = [dict(e) for e in c1.get("ensembles", [])]
+    for eb in c1.get("ensembles", []):
+        e2 = dict(eb)
+        e2["rel_start_s"] = float(eb["rel_start_s"]) + float(cycle_dur_s)
+        e2["rel_end_s"] = float(eb["rel_end_s"]) + float(cycle_dur_s)
+        ensembles.append(e2)
+
+    return {
+        "title": f"{c1.get('title', 'Shodoritu')} — 12-Minute 4K Master",
+        "start_s": 0.0,
+        "dur_s": total_dur,
+        "total_score_dur_s": total_dur,
+        "sections": sections,
+        "ensembles": ensembles,
+    }
+
+
 def generate_scroll_frame_png(out_png: str | Path, width: int = 1920, height: int = 1080) -> Path:
     """Render a gilded classical turned-brass Rolling Scroll overlay PNG (transparent outside banner)."""
     out_path = Path(out_png)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     svg_path = out_path.with_suffix(".svg")
 
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{int(width)}" height="{int(height)}" viewBox="0 0 1920 1080">
   <defs>
     <linearGradient id="vellumGrad" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#0b101d" stop-opacity="0.90"/>
@@ -488,19 +661,19 @@ def write_scroll_ass(
     out_path = Path(out_ass)
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    header = f"""[Script Info]
+    header = """[Script Info]
 ScriptType: v4.00+
-PlayResX: {width}
-PlayResY: {height}
+PlayResX: 1920
+PlayResY: 1080
 WrapStyle: 2
 ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Crest,DejaVu Serif,22,&H008DD5F4,&H008DD5F4,&H80060810,&H00000000,1,0,0,0,100,100,0.4,0,1,1.2,0.5,4,0,0,0,1
+Style: Crest,DejaVu Serif,22,&H008DD5F4,&H008DD5F4,&H80060810,&H00000000,1,0,0,0,100,100,0,0,1,1.2,0.5,4,0,0,0,1
 Style: Telemetry,Noto Sans,17,&H00F2DFCE,&H00F2DFCE,&H80060810,&H00000000,0,0,0,0,100,100,0.3,0,1,1.0,0,4,0,0,0,1
 Style: Voices,Noto Sans,15,&H00D8B49A,&H00D8B49A,&H80060810,&H00000000,0,0,0,0,100,100,0.2,0,1,1.0,0,4,0,0,0,1
-Style: RollingText,DejaVu Serif,24,&H00ECF6FA,&H00ECF6FA,&H9005070E,&H00000000,0,0,0,0,100,100,0.3,0,1,1.4,0.6,4,0,0,0,1
+Style: RollingText,DejaVu Serif,24,&H00ECF6FA,&H00ECF6FA,&H9005070E,&H00000000,0,0,0,0,100,100,0,0,1,1.4,0.6,4,0,0,0,1
 Style: StageGuide,Noto Sans,16,&H0084BED8,&H0084BED8,&H80060810,&H00000000,0,1,0,0,100,100,0.2,0,1,1.0,0,4,0,0,0,1
 Style: Timecode,Noto Sans,22,&H008DD5F4,&H008DD5F4,&H80060810,&H00000000,1,0,0,0,100,100,0.6,0,1,1.0,0,5,0,0,0,1
 Style: TimeTotal,Noto Sans,14,&H00D8B49A,&H00D8B49A,&H80060810,&H00000000,0,0,0,0,100,100,0.4,0,1,1.0,0,5,0,0,0,1
@@ -537,18 +710,18 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         lines.append(_ev(2, t0, t1, "Telemetry", f"{{\\pos(92,997)\\clip(88,982,498,1016)\\fad({fade_in},{fade_out})}}{telem}"))
         lines.append(_ev(2, t0, t1, "StageGuide", f"{{\\pos({clip_x0},1026)\\clip({clip_x0},1008,{clip_x1},1048)\\fad({fade_in},{fade_out})}}{guide}"))
 
-        # Rolling scroll text spans across full banner cleanly from start and loops seamlessly for long movements
-        loop_unit = f"{scroll_body}    •    {scroll_body}"
+        # Rolling scroll text spans across full banner cleanly without overlapping subsequent passes
+        scroll_text = f"{scroll_body}    •"
         seg_dur = t1 - t0
-        unit_w = max(900.0, len(scroll_body) * 12.6 + 80.0)
+        unit_w = max(900.0, len(scroll_text) * 15.2 + 120.0)
         x_entry = 580.0 if idx == 0 else 840.0
-        # Add continuous rolling cycles across long segments so the scroll never empties
+        # Add continuous non-overlapping rolling cycles across long segments so the scroll never empties
         cycle_offset = 0.0
         first_pass = True
         while t0 + cycle_offset < t1 - 0.1:
             sub_t0 = t0 + cycle_offset
             x0_cur = x_entry if first_pass else clip_x1 + 20.0
-            pass_dur = min(seg_dur - cycle_offset, (x0_cur + unit_w - clip_x0 + 40.0) / scroll_speed)
+            pass_dur = min(seg_dur - cycle_offset, (x0_cur + unit_w - clip_x0 + 60.0) / scroll_speed)
             sub_t1 = min(t1, sub_t0 + max(0.5, pass_dur))
             actual_dx = (sub_t1 - sub_t0) * scroll_speed
             x1_cur = x0_cur - actual_dx
@@ -560,11 +733,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     sub_t0,
                     sub_t1,
                     "RollingText",
-                    f"{{\\clip({clip_x0},944,{clip_x1},1006)\\move({x0_cur:.1f},975,{x1_cur:.1f},975)\\fad({fin},{fout})}}{loop_unit}",
+                    f"{{\\clip({clip_x0},944,{clip_x1},1006)\\move({x0_cur:.1f},975,{x1_cur:.1f},975)\\fad({fin},{fout})}}{scroll_text}",
                 )
             )
-            # Launch next pass as trailing half enters clip_x1 - 240
-            next_delay = max(4.0, (unit_w + (x0_cur - clip_x1)) / scroll_speed)
+            # Launch next pass only after this pass's right edge clears clip_x1 - 120px
+            next_delay = max(4.0, (x0_cur + unit_w - (clip_x1 - 120.0)) / scroll_speed)
             if sub_t0 + next_delay >= t1 - 1.5:
                 break
             cycle_offset += next_delay
